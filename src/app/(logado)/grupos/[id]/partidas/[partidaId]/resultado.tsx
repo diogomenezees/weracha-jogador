@@ -26,6 +26,7 @@ import { ModalCartao, ModalConfirmar, ModalTexto } from "@/grupo/modais";
 import { TelaCarregando, TelaErro } from "@/painel/ui";
 import { CardsReplay } from "@/partida/CardsReplay";
 import { PainelGols } from "@/partida/PainelGols";
+import { BannerCam } from "@/partida/BannerCam";
 import { LinhaReplaysExpirados } from "@/partida/LinhaReplaysExpirados";
 import { ReplaysDoJogadorInline } from "@/partida/ReplaysDoJogadorInline";
 import { useCampanhasNoAr } from "@/resenha/BannerDoFeed";
@@ -140,6 +141,9 @@ export default function TelaResultado() {
   const [aoVivoDaPartida, setAoVivoDaPartida] = useState<{
     cameraAtiva: boolean;
     golsGravadosPorJogador: Record<string, number>;
+    // Convite pro We Racha Cam (chave do /admin, sem câmera gravando). Site antigo
+    // não manda o campo: banner não aparece.
+    mostrarBannerCam: boolean;
   } | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [tentativa, setTentativa] = useState(0);
@@ -188,6 +192,7 @@ export default function TelaResultado() {
         ? {
             cameraAtiva: aoVivo.cameraAtiva,
             golsGravadosPorJogador: aoVivo.golsGravadosPorJogador,
+            mostrarBannerCam: aoVivo.mostrarBannerCam ?? false,
           }
         : null
     );
@@ -582,6 +587,8 @@ export default function TelaResultado() {
                 </View>
               </View>
             )}
+            {/* Times confirmados, jogo começando: hora de chamar a galera pro Cam. */}
+            {!rascunho && !encerrada && aoVivoDaPartida?.mostrarBannerCam && <BannerCam />}
             <View style={styles.timesTopo}>
               <View style={{ flexShrink: 1 }}>
                 <Eyebrow>{encerrada ? "Resultado final" : "Vão jogar agora"}</Eyebrow>

@@ -5,9 +5,10 @@ import { Download, Video } from "@/ui/Icone";
 import { CAM_PLAY_STORE_URL } from "@/partida/lances";
 import { cores, raio } from "@/tema";
 
-// Convite pra baixar o We Racha Cam na tela "Ao vivo", quando nenhuma câmera está
-// gravando (Free e Pro). Quem decide se aparece é o site (`mostrarBannerCam`,
-// chave do /admin). Espelho do banner da tela ao vivo do site.
+// Convite pra baixar o We Racha Cam nas telas "Ao vivo" e "Times sorteados" (depois
+// de confirmados), quando nenhuma câmera está gravando (Free e Pro). Quem decide se
+// aparece é o site (`mostrarBannerCam`, chave do /admin). Espelho de
+// components/banner-cam.tsx do site.
 export function BannerCam() {
   return (
     <Pressable
@@ -20,7 +21,7 @@ export function BannerCam() {
       <View style={styles.textos}>
         <Text style={styles.titulo}>Grave os gols do racha</Text>
         <Text style={styles.texto}>
-          Baixe o We Racha Cam num celular Android, deixe no tripé e cada gol marcado aqui vira
+          Baixe o We Racha Cam num celular Android, deixe no tripé e cada gol marcado vira
           replay.
         </Text>
       </View>

@@ -100,7 +100,7 @@ import type { DadosDaTelaGrupo, Grupo, PartidaResumo, Quadra } from "@/contrato/
 import type { AtividadeGrupo } from "@/contrato/atividades";
 import { buscarAtividadesDoGrupo } from "@/api/atividades";
 import { ListaAtividades } from "@/atividades/ListaAtividades";
-import { BannerPro, SeloPro } from "@/assinatura/ui";
+import { SeloPro } from "@/assinatura/ui";
 
 type Aba = "detalhe" | "convidar" | "quadra" | "horarios" | "adicionar" | null;
 
@@ -700,11 +700,6 @@ export default function TelaGrupo() {
           scorePadrao={grupo.meuScoreOrigem === "PADRAO"}
           semResultado={!dados.idsComResultado.some((pid) => !idsAguardando.has(pid))}
         />
-
-        {/* Banner do Pro (grupo sem Pro e eu não sou patrocinador, regra no site) entre
-            os Atalhos e "Próximas partidas" (em teste, 2026-11-21), na versão discreta.
-            Só com partida pela frente: sem próxima partida, some. Igual ao site. */}
-        {dados?.bannerPro && !renovar && proximas.length > 0 && <BannerPro discreto />}
 
         {/* Título sempre visível: sem partida pela frente, o alerta laranja fica
             logo abaixo dele pra chamar atenção. */}

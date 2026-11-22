@@ -94,23 +94,15 @@ export function SeloPro({
   );
 }
 
-// `discreto`: fundo neutro e borda teal fina, cantos arredondados, só o ícone em
-// laranja. Usado na tela de partidas do grupo (acima de "Próximas partidas"), que já
-// tem verde e laranja demais. Igual ao site.
-export function BannerPro({ style, discreto }: { style?: StyleProp<ViewStyle>; discreto?: boolean }) {
+export function BannerPro({ style }: { style?: StyleProp<ViewStyle> }) {
   return (
-    <Pressable
-      onPress={() => router.push("/assinatura")}
-      style={[styles.banner, discreto && styles.bannerDiscreto, style]}
-    >
+    <Pressable onPress={() => router.push("/assinatura")} style={[styles.banner, style]}>
       <Cloud size={20} color={cores.orange} />
       <View style={styles.flex}>
         <Text style={styles.bannerTitulo}>Seja o patrocinador dos replays</Text>
-        <Text style={[styles.bannerTexto, discreto && styles.bannerTextoDiscreto]}>
-          Os gols na nuvem pra galera toda assistir.
-        </Text>
+        <Text style={styles.bannerTexto}>Os gols na nuvem pra galera toda assistir.</Text>
       </View>
-      <ChevronRight size={16} color={discreto ? cores.slate500 : cores.orange} style={{ alignSelf: "center" }} />
+      <ChevronRight size={16} color={cores.orange} style={{ alignSelf: "center" }} />
     </Pressable>
   );
 }
@@ -174,8 +166,6 @@ const styles = StyleSheet.create({
   },
   bannerTitulo: { color: cores.branco, fontSize: 14, fontWeight: "600" },
   bannerTexto: { color: cores.slate300, fontSize: 12, marginTop: 2 },
-  bannerDiscreto: { borderColor: cores.cardBorda, backgroundColor: cores.cardFundo },
-  bannerTextoDiscreto: { color: cores.slate400 },
   card: {
     flexDirection: "row",
     alignItems: "center",
