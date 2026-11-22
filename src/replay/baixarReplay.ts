@@ -1,5 +1,7 @@
 import { Directory, File, Paths } from "expo-file-system";
 import { requestPermissionsAsync, saveToLibraryAsync } from "expo-media-library/legacy";
+import type { CategoriaLance } from "@/contrato/tipos";
+import { prefixoArquivoReplay } from "@/partida/lances";
 
 export type ResultadoDownload = "salvo" | "sem-permissao" | "erro";
 
@@ -37,12 +39,17 @@ export async function baixarReplay(link: string, nomeArquivo: string): Promise<R
 // ex.: "weracha-gol-2026-10-15_22h41m10-cam-a1b2c3.mp4". Antes era "gol-<uuid>.mp4", e os
 // ângulos do mesmo lance saíam com o mesmo nome. Espelha nomeArquivoReplay do site
 // (weracha-site/components/gols-pager.tsx).
-export function nomeArquivoReplay(tipo: "GOL" | "LANCE", criadoEm: string, idCamera: string): string {
+export function nomeArquivoReplay(
+  tipo: "GOL" | "LANCE",
+  criadoEm: string,
+  idCamera: string,
+  categoria?: CategoriaLance | null
+): string {
   const d = new Date(criadoEm);
   const p = (n: number) => String(n).padStart(2, "0");
   const quando = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}h${p(d.getMinutes())}m${p(d.getSeconds())}`;
   const camera = idCamera.replace(/[^a-zA-Z0-9_-]+/g, "-");
-  return `weracha-${tipo === "LANCE" ? "lance" : "gol"}-${quando}-${camera}.mp4`;
+  return `weracha-${prefixoArquivoReplay(tipo, categoria)}-${quando}-${camera}.mp4`;
 }
 
 export function mensagemDownload(r: ResultadoDownload): { titulo: string; texto: string } {

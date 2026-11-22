@@ -30,6 +30,8 @@ export type AtividadeGrupo = BaseAtividade &
         tipo: "COMENTARIO";
         pedidoReplayId: string;
         replayTipo: "GOL" | "LANCE";
+        // Só pra LANCE: botão "Lance" ou "Falta" (ausente = Lance).
+        replayCategoria?: "LANCE" | "FALTA";
         // Quem fez o gol (null pra LANCE).
         jogadorNome: string | null;
         totalComentarios: number;

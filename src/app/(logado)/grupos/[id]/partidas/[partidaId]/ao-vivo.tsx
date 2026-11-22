@@ -6,13 +6,13 @@ import { Text } from "@/ui/Texto";
 import { Comemoracao } from "@/partida/Comemoracao";
 import {
   ArrowDownAZ,
+  Crown,
   EllipsisVertical,
   Goal,
   Pause,
   Play,
   Radio,
   RotateCcw,
-  Sparkles,
   Timer,
   UserPlus,
   Video,
@@ -39,6 +39,8 @@ import { PainelAdicionarJogador } from "@/partida/PainelAdicionarJogador";
 import { ModalPerfil } from "@/jogadores/modais";
 import { TelaCarregando, TelaErro } from "@/painel/ui";
 import { CardsReplay } from "@/partida/CardsReplay";
+import { BannerCam } from "@/partida/BannerCam";
+import { LinhaLances } from "@/partida/LinhaLances";
 import { PainelGols, type JogadorDoPainel } from "@/partida/PainelGols";
 import { ReplaysDoJogadorInline } from "@/partida/ReplaysDoJogadorInline";
 import {
@@ -48,7 +50,6 @@ import {
   CardJogadorPartida,
   DicaSubtitulo,
   Eyebrow,
-  BotaoPrimario,
   Stepper,
   TelaPartida,
 } from "@/partida/ui";
@@ -61,6 +62,7 @@ import { useCorrecaoDeGols } from "@/partida/CorrecaoDeGols";
 import { cores, raio } from "@/tema";
 import { useVoltarDoCelular } from "@/ui/useVoltarDoCelular";
 import type {
+  CategoriaLance,
   EstadoAoVivoCompleto,
   GolComVideos,
   Grupo,
@@ -102,6 +104,8 @@ export default function TelaAoVivo() {
 
   const [emCooldown, setEmCooldown] = useState<Set<string>>(new Set());
   const [cooldownLance, setCooldownLance] = useState(false);
+  // Toque em Lance/Falta com cadeado (grupo Free): explica que é do Pro.
+  const [avisoPro, setAvisoPro] = useState(false);
   // Migrar / cancelar / reativar gol pelo menu do Histórico (só admin).
   const correcaoDeGols = useCorrecaoDeGols();
   const { avisar } = useDialogos();
@@ -268,13 +272,17 @@ export default function TelaAoVivo() {
     await carregarAoVivo();
   }
 
-  async function handleLance() {
+  async function handleLance(categoria: CategoriaLance) {
+    if (aoVivo?.lancesBloqueadosPeloPlano) {
+      setAvisoPro(true);
+      return;
+    }
     if (cooldownLance) return;
     setCooldownLance(true);
     setTimeout(() => setCooldownLance(false), COOLDOWN_MS);
-    comemorar("LANCE!");
+    comemorar(categoria === "FALTA" ? "FALTA!" : "LANCE!");
     setAoVivo((prev) => (prev ? { ...prev, lancesNaPartida: prev.lancesNaPartida + 1 } : prev));
-    await comErroAcao(() => marcarLance(chamarApi, partidaId));
+    await comErroAcao(() => marcarLance(chamarApi, partidaId, categoria));
   }
 
   if (erro) {
@@ -487,15 +495,16 @@ export default function TelaAoVivo() {
 
         {abaVisivel === "ARTILHEIROS" ? (
           <View style={{ gap: 8 }}>
-            {aoVivo.cameraAtiva && aoVivo.lancesImportantesHabilitado && (
-              <BotaoPrimario
-                titulo="Lance importante"
-                Icone={Sparkles}
-                desativado={cooldownLance}
-                onPress={() => void handleLance()}
-                compacto
-              />
-            )}
+            {aoVivo.cameraAtiva &&
+              (aoVivo.lancesImportantesHabilitado || aoVivo.lancesBloqueadosPeloPlano) && (
+                <LinhaLances
+                  bloqueado={!!aoVivo.lancesBloqueadosPeloPlano}
+                  desativado={cooldownLance}
+                  onMarcar={(categoria) => void handleLance(categoria)}
+                  onBloqueado={() => setAvisoPro(true)}
+                />
+              )}
+            {aoVivo.mostrarBannerCam && <BannerCam />}
             <View style={styles.tituloLinha}>
               <View style={{ flexShrink: 1 }}>
                 <Eyebrow>Lista de artilheiros ({ordenados.length})</Eyebrow>
@@ -572,12 +581,12 @@ export default function TelaAoVivo() {
           ) : (
             <View style={{ gap: 10 }}>
               <View>
-                <Eyebrow>Lances importantes</Eyebrow>
+                <Eyebrow>Lances e faltas</Eyebrow>
                 <DicaSubtitulo>Jogadas marcadas durante a partida pra rever depois.</DicaSubtitulo>
               </View>
               <CardsReplay
                 gols={lancesComVideo}
-                vazioTexto="Nenhum lance importante gravado ainda."
+                vazioTexto="Nenhum lance ou falta gravado ainda."
               />
             </View>
           )
@@ -662,6 +671,21 @@ export default function TelaAoVivo() {
           });
         }}
         onFechar={() => setConfirmarReset(false)}
+      />
+
+      <ModalConfirmar
+        aberto={avisoPro}
+        Icone={Crown}
+        eyebrow="Plano Pro"
+        titulo="Lance e Falta são do Pro"
+        descricao="No plano Free, a câmera grava os gols. Com o grupo no Pro, vocês também gravam os lances e as faltas que marcarem aqui, e os replays vão pra nuvem pra galera toda assistir."
+        cancelarLabel="Agora não"
+        confirmarLabel="Conhecer o Pro"
+        onConfirmar={() => {
+          setAvisoPro(false);
+          router.push("/assinatura");
+        }}
+        onFechar={() => setAvisoPro(false)}
       />
 
       <MenuAcoes

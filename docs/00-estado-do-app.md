@@ -648,7 +648,7 @@ migrar, reativar). Tocar num jogador ou numa linha abre os replays dele **inline
 Diferença que sobra: cancelar gol no app não pede confirmação (o site pede).
 
 A aba **Lances** e os replays inline usam o `src/partida/CardsReplay.tsx`, porte do
-`GolCard` do site: cabeçalho ("Lance importante" + grupo, ou "Gol marcado" + jogador) com
+`GolCard` do site: cabeçalho ("Lance" ou "Falta" + grupo, ou "Gol marcado" + jogador) com
 hora completa, vídeo, chips "Câmeras:" à direita (`src/replay/SeletorCamera.tsx`, só com
 mais de um vídeo; o "Registrado por" saiu do card e fica só na aba Histórico), "Movido de…",
 "Baixar vídeo" (salva na Galeria, `src/replay/baixarReplay.ts`), avisos de "salvo no celular" / "adicionado pelo admin" / "ainda

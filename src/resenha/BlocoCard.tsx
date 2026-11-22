@@ -25,6 +25,7 @@ import { formatarDiaSemanaData, formatarHora } from "@/partidas";
 import { depoisDaPartida } from "@/avaliacao/regras";
 import { useDialogos } from "@/ui/Dialogos";
 import { cores, raio } from "@/tema";
+import { rotuloLance } from "@/partida/lances";
 import { MESES_COMUNICADOS } from "@/contrato/expiracaoReplays";
 import type { BlocoFeedResenha, ComentarioResenha, PodeComentar } from "@/contrato/tipos";
 
@@ -76,7 +77,7 @@ export function BlocoCard({
   const tituloConversa = meus
     ? `Gol em ${meus.grupoNome}`
     : ehLance
-      ? "Lance importante"
+      ? rotuloLance(bloco.categoria)
       : `Gol de ${bloco.jogador?.nome ?? "Jogador"}`;
   const dataPartida = new Date(bloco.partidaData);
   // Feed não sabe a duração da partida: só libera o pedido de avaliação da loja
@@ -140,7 +141,7 @@ export function BlocoCard({
       onPress: () =>
         void baixarReplay(
           video.link,
-          nomeArquivoReplay(bloco.tipo, bloco.criadoEm, video.idCamera)
+          nomeArquivoReplay(bloco.tipo, bloco.criadoEm, video.idCamera, bloco.categoria)
         ).then(
           (r) => {
             const { titulo, texto } = mensagemDownload(r);
@@ -173,7 +174,7 @@ export function BlocoCard({
           <View style={styles.cabecalhoTextos}>
             <Text style={styles.cabecalhoNome} numberOfLines={1}>
               {ehLance
-                ? "Lance importante"
+                ? rotuloLance(bloco.categoria)
                 : bloco.jogador
                   ? bloco.jogador.nome +
                     (bloco.jogador.apelido ? ` (${bloco.jogador.apelido})` : "")
@@ -207,7 +208,7 @@ export function BlocoCard({
           {video && (
             <BotaoBaixarVideoIcone
               link={video.link}
-              nomeArquivo={nomeArquivoReplay(bloco.tipo, bloco.criadoEm, video.idCamera)}
+              nomeArquivo={nomeArquivoReplay(bloco.tipo, bloco.criadoEm, video.idCamera, bloco.categoria)}
               pedirAvaliacao={posJogo}
             />
           )}

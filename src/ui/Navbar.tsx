@@ -41,21 +41,30 @@ import { buscarResumoPro } from "@/api/assinatura";
 // à direita que abre a gaveta com as telas principais. A gaveta é dona do próprio
 // estado — cada tela só renderiza `<Navbar />` (ou `<Navbar voltar="Grupo" />`).
 
-type Item =
-  | { rotulo: string; Icone: LucideIcon; tipo: "rota"; rota: Href; beta?: boolean }
-  | { rotulo: string; Icone: LucideIcon; tipo: "em-breve"; beta?: boolean }
-  | { rotulo: string; Icone: LucideIcon; tipo: "externo"; url: string };
+// `cor`: cor do ícone (padrão cinza). Início em laranja e Assinatura em teal, igual ao site.
+type Item = { rotulo: string; Icone: LucideIcon; cor?: string } & (
+  | { tipo: "rota"; rota: Href; beta?: boolean }
+  | { tipo: "em-breve"; beta?: boolean }
+  | { tipo: "externo"; url: string }
+);
 
 // Mesma ordem e mesmos ícones (lucide) do menu do site
 // (weracha-site/components/navbar.tsx). Telas não portadas cairiam no /em-breve
 // (nenhuma hoje).
 // Entra logo antes do Mural.
-const ITEM_ASSINATURA: Item = { rotulo: "Assinatura", Icone: Crown, tipo: "rota", rota: "/assinatura" };
+const ITEM_ASSINATURA: Item = {
+  rotulo: "Assinatura",
+  Icone: Crown,
+  cor: cores.teal,
+  tipo: "rota",
+  rota: "/assinatura",
+};
 const POSICAO_ASSINATURA = 6;
 
 const ITENS: Item[] = [
+  // Início em primeiro, com o ícone em laranja (decidido 2026-11-21).
+  { rotulo: "Início", Icone: House, cor: cores.orange, tipo: "rota", rota: "/painel" },
   { rotulo: "Perfil", Icone: CircleUserRound, tipo: "rota", rota: "/perfil" },
-  { rotulo: "Início", Icone: House, tipo: "rota", rota: "/painel" },
   { rotulo: "Performance", Icone: Activity, tipo: "rota", rota: "/indicadores" },
   { rotulo: "Artilheiros", Icone: Goal, tipo: "rota", rota: "/artilheiros" },
   { rotulo: "Replays", Icone: Video, tipo: "rota", rota: "/replays" },
@@ -291,7 +300,7 @@ function Gaveta({
               {itens.map((item) => (
                 <Pressable key={item.rotulo} style={styles.item} onPress={() => irPara(item)}>
                   <View style={styles.itemIcone}>
-                    <item.Icone size={20} color={cores.slate400} />
+                    <item.Icone size={20} color={item.cor ?? cores.slate400} />
                   </View>
                   <Text style={styles.itemTexto}>{item.rotulo}</Text>
                   {item.tipo !== "externo" && item.beta ? (

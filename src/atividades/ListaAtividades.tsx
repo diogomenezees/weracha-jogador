@@ -13,6 +13,7 @@ import {
   type LucideIcon,
 } from "@/ui/Icone";
 import { cores, raio } from "@/tema";
+import { rotuloLance } from "@/partida/lances";
 import {
   descreverMudancaDeScore,
   descreverMudancasConfiguracao,
@@ -54,7 +55,8 @@ function montarLinha(a: AtividadeGrupo, noGrupo: boolean): Linha | null {
     case "COMENTARIO": {
       const c = a.ultimoComentario;
       return {
-        titulo: a.replayTipo === "GOL" ? `Gol de ${a.jogadorNome ?? "jogador"}` : "Lance importante",
+        titulo:
+          a.replayTipo === "GOL" ? `Gol de ${a.jogadorNome ?? "jogador"}` : rotuloLance(a.replayCategoria),
         texto: c.bloqueado ? (
           <Text style={styles.italico}>Comentário de usuário bloqueado</Text>
         ) : (

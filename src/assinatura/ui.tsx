@@ -94,9 +94,9 @@ export function SeloPro({
   );
 }
 
-// `discreto`: mesmo visual do card de partida em aberto (borda esquerda teal, fundo
-// neutro), com só o ícone em laranja. Usado no fim de "Próximas partidas" da tela do
-// grupo, que já tem verde e laranja demais. Igual ao site.
+// `discreto`: fundo neutro e borda teal fina, cantos arredondados, só o ícone em
+// laranja. Usado na tela de partidas do grupo (acima de "Próximas partidas"), que já
+// tem verde e laranja demais. Igual ao site.
 export function BannerPro({ style, discreto }: { style?: StyleProp<ViewStyle>; discreto?: boolean }) {
   return (
     <Pressable
@@ -110,7 +110,7 @@ export function BannerPro({ style, discreto }: { style?: StyleProp<ViewStyle>; d
           Os gols na nuvem pra galera toda assistir.
         </Text>
       </View>
-      <ChevronRight size={16} color={discreto ? cores.slate500 : cores.orange} />
+      <ChevronRight size={16} color={discreto ? cores.slate500 : cores.orange} style={{ alignSelf: "center" }} />
     </Pressable>
   );
 }
@@ -174,18 +174,7 @@ const styles = StyleSheet.create({
   },
   bannerTitulo: { color: cores.branco, fontSize: 14, fontWeight: "600" },
   bannerTexto: { color: cores.slate300, fontSize: 12, marginTop: 2 },
-  // Igual ao `card` de partida em aberto da tela do grupo.
-  bannerDiscreto: {
-    borderColor: cores.cardBorda,
-    borderLeftWidth: 3,
-    borderLeftColor: cores.teal,
-    borderTopLeftRadius: 0,
-    borderBottomLeftRadius: 0,
-    borderTopRightRadius: raio.campo,
-    borderBottomRightRadius: raio.campo,
-    backgroundColor: cores.cardFundo,
-    paddingVertical: 12,
-  },
+  bannerDiscreto: { borderColor: cores.cardBorda, backgroundColor: cores.cardFundo },
   bannerTextoDiscreto: { color: cores.slate400 },
   card: {
     flexDirection: "row",

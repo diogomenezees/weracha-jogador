@@ -97,7 +97,8 @@ const POR_CODIGO: Record<string, string> = {
   GOL_NAO_CANCELADO: "Esse gol não está cancelado.",
   GOL_JA_DESSE_JOGADOR: "Esse gol já é desse jogador.",
   GOL_CANCELADO_MIGRACAO_BLOQUEADA: "Reative o gol antes de migrar.",
-  LANCES_DESATIVADOS: "Marcar lance importante está desativado no momento.",
+  LANCES_DESATIVADOS: "Marcar lance e falta está desativado no momento.",
+  LANCES_SO_PRO: "Gravar lance e falta é do plano Pro do grupo.",
   PARTIDA_NAO_ENCONTRADA: "Partida não encontrada.",
 
   // Check-in e Configurações do grupo (desde 2026-10-28)

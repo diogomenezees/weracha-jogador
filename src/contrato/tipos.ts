@@ -372,6 +372,7 @@ export type BlocoFeedResenha = {
   partidaId: string;
   partidaData: string;
   tipo: "GOL" | "LANCE";
+  categoria?: CategoriaLance;
   criadoEm: string;
   jogador: AutorComentario | null;
   marcadoPor: string | null;
@@ -710,7 +711,12 @@ export type EstadoAoVivoCompleto = {
   cameraAtiva: boolean;
   lancesNaPartida: number;
   lancesGravados: number;
+  /** Dá pra marcar Lance/Falta agora (chave global + grupo Pro). */
   lancesImportantesHabilitado: boolean;
+  /** Chave global ligada mas grupo Free: Lance/Falta aparecem com cadeado. Ausente em site antigo. */
+  lancesBloqueadosPeloPlano?: boolean;
+  /** Banner "Baixe o We Racha Cam" (sem câmera gravando + chave do /admin). Ausente em site antigo. */
+  mostrarBannerCam?: boolean;
   golsGravadosNuvem: number;
   lancesGravadosNuvem: number;
 };
@@ -722,6 +728,8 @@ export type GolComVideos = {
   pedidoReplayId: string | null;
   videos: (VideoDoReplay & { origem: "NUVEM" | "LOCAL" })[];
   tipo: "GOL" | "LANCE";
+  /** Só pra LANCE: botão "Lance" ou "Falta". Ausente = Lance. */
+  categoria?: CategoriaLance;
   jogador?: { id: string; nome: string; apelido: string | null; fotoUrl: string | null };
   marcadoPor?: { id: string; nome: string };
   origem?: "AO_VIVO" | "CORRECAO";
@@ -794,6 +802,7 @@ export type AtividadeRecentePainel = {
   grupoNome: string;
   pedidoReplayId: string;
   tipo: "GOL" | "LANCE";
+  categoria?: CategoriaLance;
   jogadorNome: string | null;
   totalComentarios: number;
   ultimoComentario: {
@@ -1000,3 +1009,6 @@ export type ResumoPro = {
   algumGrupoPro: boolean;
   vagas: { usadas: number; max: number };
 };
+
+/** Botão da tela ao vivo que gerou um replay tipo LANCE (lib/db/schema.ts do site). */
+export type CategoriaLance = "LANCE" | "FALTA";

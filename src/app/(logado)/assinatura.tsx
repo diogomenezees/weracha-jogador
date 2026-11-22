@@ -33,38 +33,27 @@ import { useSessao } from "@/sessao/contexto";
 import { cores, raio } from "@/tema";
 import {
   Check,
-  Cloud,
-  CloudOff,
+  ChevronDown,
+  Clock,
   Crown,
   ExternalLink,
   HeartHandshake,
 } from "@/ui/Icone";
 import { useDialogos } from "@/ui/Dialogos";
 import { Navbar } from "@/ui/Navbar";
-import { Text } from "@/ui/Texto";
+import { FAMILIA_MONO, Text } from "@/ui/Texto";
 import { TituloTela } from "@/ui/TituloTela";
+import { planosConforme, type Plano } from "@/assinatura/planos";
 
 // Tela "Assinatura": planos Free e Pro, a compra (só aqui no app, pela loja do
 // aparelho via RevenueCat) e, embaixo, os grupos da pessoa com o estado de Pro;
 // quem assina patrocina daqui (irreversível, com alerta). Espelha
-// weracha-site/app/assinatura/page.tsx. Spec: weracha-site/docs/especificacao/20-assinatura-pro.md.
-
+// weracha-site/app/minha-assinatura/page.tsx (mesmos planos, mesmo Free recolhido
+// com Expandir). Spec: weracha-site/docs/especificacao/20-assinatura-pro.md.
+//
 // Chave "Cobrança do Pro" do /admin desligada (o We Racha Cam ainda não está nas
 // lojas, decidido 2026-11-20): some a gravação no celular, o Pro fica "Em breve" e
-// nada leva pro RevenueCat (nem a busca do preço). Igual a planosConforme em
-// weracha-site/lib/planos.ts.
-const RECURSO_GRAVA_NO_CELULAR = "We Racha Cam grava os replays no celular";
-const RECURSOS_FREE = [
-  "Sem limite de jogadores no grupo",
-  "Grupos, check-in, sorteio, ao vivo, resultado e artilheiros",
-  RECURSO_GRAVA_NO_CELULAR,
-];
-const RECURSOS_PRO = [
-  "Tudo do Free",
-  "Gols salvos na nuvem em até 5 grupos",
-  "O grupo inteiro assiste, comenta e baixa os gols",
-  "Os replays ficam disponíveis por 4 meses",
-];
+// nada leva pro RevenueCat (nem a busca do preço). Ver planosConforme.
 
 export default function Assinatura() {
   const insets = useSafeAreaInsets();
@@ -239,6 +228,7 @@ export default function Assinatura() {
     dados.cobrancaLigada && souPro && dados.vagas.usadas < dados.vagas.max;
   // Comprar só com a cobrança ligada no site: antes disso todo grupo já é Pro.
   const podeComprar = dados.cobrancaLigada && !souPro && compraDisponivel();
+  const { free: planoFree, pro: planoPro } = planosConforme(dados.cobrancaLigada);
 
   return (
     <SafeAreaView style={styles.tela} edges={["top", "left", "right"]}>
@@ -261,40 +251,34 @@ export default function Assinatura() {
         <View style={styles.cabecalho}>
           <TituloTela Icone={Crown}>Assinatura</TituloTela>
           <Text style={styles.sub}>
-            O Free organiza o racha inteiro. O Pro acrescenta uma coisa só: os
-            gols na nuvem, pro grupo todo assistir.
+            O Pro leva os gols do racha pra nuvem, pro grupo todo assistir.
           </Text>
         </View>
 
-        <View style={styles.plano}>
-          <Text style={styles.planoNome}>Free</Text>
-          <Text style={styles.preco}>Grátis</Text>
-          {RECURSOS_FREE.filter(
-            (r) => dados.cobrancaLigada || r !== RECURSO_GRAVA_NO_CELULAR,
-          ).map((r) => (
-            <LinhaRecurso key={r} texto={r} />
-          ))}
-        </View>
+        {/* Igual a /minha-assinatura do site: sem assinatura, "Seu plano" (Free)
+            recolhido em cima, com Expandir; embaixo o Pro aberto. */}
+        {!souPro && <CardFree plano={planoFree} />}
 
         <View style={[styles.plano, styles.planoPro]}>
           <View style={styles.linhaTitulo}>
-            <Text style={styles.planoNome}>Pro</Text>
+            <View style={styles.eyebrowPro}>
+              <Crown size={13} color={cores.orange} />
+              <Text style={styles.eyebrowProTexto}>{planoPro.nome.toUpperCase()}</Text>
+            </View>
             {souPro ? (
               <Text style={styles.seuPlano}>SEU PLANO</Text>
-            ) : !dados.cobrancaLigada ? (
+            ) : planoPro.emBreve ? (
               <Text style={styles.emBreveSelo}>EM BREVE</Text>
             ) : null}
           </View>
           <Text style={styles.preco}>
-            {pacote?.product.priceString ?? "R$ 19,90"}
-            <Text style={styles.periodo}> /mês</Text>
+            {pacote?.product.priceString ?? planoPro.preco}
+            <Text style={styles.periodo}> {planoPro.periodo}</Text>
           </Text>
-          <Text style={styles.porJogador}>
-            R$ 1,00 por jogador num grupo de 20
-          </Text>
-          {RECURSOS_PRO.map((r) => (
-            <LinhaRecurso key={r} texto={r} destaque={r.startsWith("Gols")} />
-          ))}
+          <Text style={styles.porJogador}>{planoPro.porJogador}</Text>
+          <Text style={styles.resumo}>{planoPro.resumo}</Text>
+          <ListaRecursos plano={planoPro} />
+          <View style={styles.divisor} />
 
           {souPro && a ? (
             <View style={styles.situacao}>
@@ -349,14 +333,18 @@ export default function Assinatura() {
                 </Text>
               </Text>
             </View>
-          ) : !dados.cobrancaLigada ? (
+          ) : planoPro.emBreve ? (
             <View style={styles.compra}>
+              <View style={styles.emBreveTituloLinha}>
+                <Clock size={16} color={cores.orange} />
+                <Text style={styles.emBreveTitulo}>O Pro chega em breve</Text>
+              </View>
+              <Text style={styles.emBreveTexto}>
+                Quando lançar, você assina por aqui e escolhe os grupos que vai patrocinar.
+              </Text>
               <View style={styles.emBreveBotao}>
                 <Text style={styles.emBreveBotaoTexto}>Em breve</Text>
               </View>
-              <Text style={styles.letraMiuda}>
-                Quando lançar, você assina por aqui e escolhe os grupos que vai patrocinar.
-              </Text>
             </View>
           ) : null}
           {dados.cobrancaLigada && compraDisponivel() && (
@@ -374,14 +362,6 @@ export default function Assinatura() {
         {souPro && (
           <>
             <Eyebrow>Seus grupos</Eyebrow>
-            {!dados.cobrancaLigada && (
-              <View style={styles.nota}>
-                <CloudOff size={14} color={cores.teal} />
-                <Text style={styles.notaTexto}>
-                  Por enquanto a nuvem está liberada pra todos os grupos.
-                </Text>
-              </View>
-            )}
             {dados.grupos.length === 0 && (
               <Text style={styles.notaTexto}>
                 Você ainda não está em nenhum grupo.
@@ -405,20 +385,58 @@ export default function Assinatura() {
   );
 }
 
-function LinhaRecurso({
-  texto,
-  destaque,
-}: {
-  texto: string;
-  destaque?: boolean;
-}) {
-  const Icone = destaque ? Cloud : Check;
+// Lista completa de recursos do plano (src/assinatura/planos.ts, cópia do site).
+function ListaRecursos({ plano }: { plano: Plano }) {
   return (
-    <View style={styles.recurso}>
-      <Icone size={15} color={cores.teal} />
-      <Text style={[styles.recursoTexto, destaque && styles.recursoDestaque]}>
-        {texto}
-      </Text>
+    <View style={styles.recursos}>
+      {plano.recursos.map((r) => {
+        const Icone = r.Icone ?? Check;
+        return (
+          <View key={r.texto} style={styles.recurso}>
+            <Icone size={15} color={cores.teal} style={styles.recursoIcone} />
+            <Text style={[styles.recursoTexto, r.destaque && styles.recursoDestaque]}>
+              {r.texto}
+            </Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+// "Seu plano" (Free) recolhido, com Expandir/Recolher, igual ao site.
+function CardFree({ plano }: { plano: Plano }) {
+  const [aberto, setAberto] = useState(false);
+  return (
+    <View style={styles.free}>
+      <View style={styles.freeTopo}>
+        <View>
+          <Text style={styles.freeEyebrow}>SEU PLANO</Text>
+          <Text style={styles.freeNome}>
+            {plano.nome} <Text style={styles.freePreco}>{plano.preco}</Text>
+          </Text>
+        </View>
+        <Pressable
+          onPress={() => setAberto((v) => !v)}
+          hitSlop={8}
+          style={styles.expandir}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: aberto }}
+        >
+          <Text style={styles.expandirTexto}>{aberto ? "Recolher" : "Expandir"}</Text>
+          <ChevronDown
+            size={14}
+            color={cores.slate400}
+            style={aberto ? { transform: [{ rotate: "180deg" }] } : undefined}
+          />
+        </Pressable>
+      </View>
+      {aberto && (
+        <View style={styles.freeCorpo}>
+          <Text style={styles.freeResumo}>{plano.resumo}</Text>
+          <ListaRecursos plano={plano} />
+        </View>
+      )}
     </View>
   );
 }
@@ -488,16 +506,45 @@ const styles = StyleSheet.create({
     padding: 18,
     gap: 8,
   },
+  // Laranja, igual ao card do Pro em /minha-assinatura.
   planoPro: {
-    borderColor: "rgba(31,179,163,0.5)",
-    backgroundColor: "rgba(18,137,126,0.12)",
+    borderColor: "rgba(242,140,30,0.4)",
+    backgroundColor: "rgba(242,140,30,0.08)",
   },
+  eyebrowPro: { flexDirection: "row", alignItems: "center", gap: 6 },
+  eyebrowProTexto: { fontFamily: FAMILIA_MONO, fontSize: 12, letterSpacing: 1, color: cores.orange },
+  resumo: { color: cores.slate300, fontSize: 14, lineHeight: 21, marginTop: 4 },
+  recursos: { gap: 10, marginTop: 6 },
+  recursoIcone: { marginTop: 2 },
+  divisor: { height: 1, backgroundColor: "rgba(255,255,255,0.1)", marginTop: 8 },
+  emBreveTituloLinha: { flexDirection: "row", alignItems: "center", gap: 8 },
+  emBreveTitulo: { color: cores.branco, fontSize: 14, fontWeight: "600" },
+  emBreveTexto: { color: cores.slate400, fontSize: 12, lineHeight: 18 },
+  free: {
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+    backgroundColor: "rgba(255,255,255,0.02)",
+    borderRadius: raio.card,
+    padding: 16,
+  },
+  freeTopo: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  freeEyebrow: { fontFamily: FAMILIA_MONO, fontSize: 11, letterSpacing: 1, color: cores.slate500 },
+  freeNome: { color: cores.branco, fontSize: 16, fontWeight: "700", marginTop: 2 },
+  freePreco: { color: cores.slate400, fontSize: 14, fontWeight: "400" },
+  expandir: { flexDirection: "row", alignItems: "center", gap: 4 },
+  expandirTexto: { color: cores.slate400, fontSize: 12 },
+  freeCorpo: {
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(255,255,255,0.1)",
+  },
+  freeResumo: { color: cores.slate400, fontSize: 14, lineHeight: 20 },
   linhaTitulo: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
   },
-  planoNome: { color: cores.branco, fontSize: 20, fontWeight: "700" },
   seuPlano: {
     color: cores.orange,
     fontSize: 11,
@@ -539,7 +586,6 @@ const styles = StyleSheet.create({
   linkLinha: { flexDirection: "row", alignItems: "center", gap: 6 },
   link: { color: cores.teal, fontSize: 12 },
   restaurar: { alignSelf: "center", paddingVertical: 8 },
-  nota: { flexDirection: "row", gap: 8, alignItems: "center" },
   notaTexto: { color: cores.slate400, fontSize: 12, flex: 1 },
   grupo: {
     flexDirection: "row",

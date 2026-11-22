@@ -734,12 +734,12 @@ export default function TelaResultado() {
         ) : (
           <View style={{ gap: 10 }}>
             <View>
-              <Eyebrow>Lances importantes</Eyebrow>
+              <Eyebrow>Lances e faltas</Eyebrow>
               <DicaSubtitulo>Jogadas marcadas durante a partida pra rever depois.</DicaSubtitulo>
             </View>
             <CardsReplay
               gols={lancesComVideo}
-              vazioTexto="Nenhum lance importante registrado nessa partida."
+              vazioTexto="Nenhum lance ou falta registrado nessa partida."
               campanhas={campanhas}
               posJogo={encerrada}
               comentar={{

@@ -7,7 +7,8 @@ import { bannerDoFeedDepoisDe } from "@/contrato/bannersDoFeed";
 import { BannerDoFeed } from "@/resenha/BannerDoFeed";
 import { RespostaReplay } from "@/resenha/RespostaReplay";
 import { AvatarJogador } from "@/ui/AvatarJogador";
-import { Ban, Clock, Goal, Smartphone, Sparkles, VideoOff } from "@/ui/Icone";
+import { Ban, Clock, Flag, Goal, Smartphone, Sparkles, VideoOff } from "@/ui/Icone";
+import { rotuloLance } from "@/partida/lances";
 import { BotaoBaixarVideoIcone } from "@/replay/BotaoBaixarVideo";
 import { nomeArquivoReplay } from "@/replay/baixarReplay";
 import { BotaoFavorito, SeloExpiracao } from "@/replay/BotaoFavorito";
@@ -130,7 +131,7 @@ function CardReplay({
   // nada, e o servidor recusa comentário nele, então o card não mostra a resenha.
   const cancelado = !!gol.cancelado;
   const tituloResenha = ehLance
-    ? "Lance importante"
+    ? rotuloLance(gol.categoria)
     : gol.jogador
       ? `Gol de ${gol.jogador.nome}`
       : "Gol";
@@ -154,6 +155,8 @@ function CardReplay({
         >
           {cancelado ? (
             <Ban size={20} color={cores.erroTexto} />
+          ) : ehLance && gol.categoria === "FALTA" ? (
+            <Flag size={20} color={cores.orange} />
           ) : ehLance ? (
             <Sparkles size={20} color={cores.orange} />
           ) : (
@@ -162,7 +165,7 @@ function CardReplay({
         </View>
         <View style={{ flex: 1 }}>
           <Text style={styles.titulo}>
-            {cancelado ? "Gol cancelado" : ehLance ? "Lance importante" : "Gol marcado"}
+            {cancelado ? "Gol cancelado" : ehLance ? rotuloLance(gol.categoria) : "Gol marcado"}
           </Text>
           <View style={styles.horaLinha}>
             <Clock size={13} color={cores.slate400} />
@@ -195,7 +198,7 @@ function CardReplay({
             <View style={styles.favorito}>
               <BotaoBaixarVideoIcone
                 link={videoAtual.link}
-                nomeArquivo={nomeArquivoReplay(gol.tipo, gol.criadoEm, videoAtual.idCamera)}
+                nomeArquivo={nomeArquivoReplay(gol.tipo, gol.criadoEm, videoAtual.idCamera, gol.categoria)}
                 pedirAvaliacao={posJogo}
               />
             </View>

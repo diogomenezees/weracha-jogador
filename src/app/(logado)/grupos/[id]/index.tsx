@@ -701,6 +701,11 @@ export default function TelaGrupo() {
           semResultado={!dados.idsComResultado.some((pid) => !idsAguardando.has(pid))}
         />
 
+        {/* Banner do Pro (grupo sem Pro e eu não sou patrocinador, regra no site) entre
+            os Atalhos e "Próximas partidas" (em teste, 2026-11-21), na versão discreta.
+            Só com partida pela frente: sem próxima partida, some. Igual ao site. */}
+        {dados?.bannerPro && !renovar && proximas.length > 0 && <BannerPro discreto />}
+
         {/* Título sempre visível: sem partida pela frente, o alerta laranja fica
             logo abaixo dele pra chamar atenção. */}
         <View style={styles.secao}>
@@ -787,10 +792,6 @@ export default function TelaGrupo() {
           {!renovar && proximas.length === 0 && grupo.tipo === "RECORRENTE" && (
             <Text style={styles.vazio}>Nenhuma partida por aqui.</Text>
           )}
-          {/* Banner do Pro (grupo sem Pro e eu não sou patrocinador, regra no site) no
-              fim de "Próximas partidas", com a cara de uma partida em aberto. Só com
-              partida pela frente: sem próxima partida, some. Igual ao site. */}
-          {dados?.bannerPro && !renovar && proximas.length > 0 && <BannerPro discreto />}
         </View>
 
         {passadas.length > 0 && (

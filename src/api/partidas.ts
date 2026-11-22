@@ -1,5 +1,6 @@
 import type { OpcoesRequisicao } from "@/api/cliente";
 import type {
+  CategoriaLance,
   ConfiguracaoPartida,
   EstadoAoVivo,
   EstadoAoVivoCompleto,
@@ -209,7 +210,7 @@ export async function buscarGols(
   return gols;
 }
 
-// GET /api/v1/partidas/{partidaId}/lances — lances importantes (tipo LANCE).
+// GET /api/v1/partidas/{partidaId}/lances — lances e faltas (tipo LANCE).
 export async function buscarLances(
   chamarApi: ChamarApi,
   partidaId: string
@@ -279,10 +280,14 @@ export function marcarGol(chamarApi: ChamarApi, partidaId: string, jogadorId: st
   });
 }
 
-// POST /api/v1/partidas/{partidaId}/lances — pedido de replay de um lance
-// importante. 422 se "lances importantes" está desativado no site.
-export function marcarLance(chamarApi: ChamarApi, partidaId: string) {
-  return chamarApi<{ ok: true }>(`/api/v1/partidas/${partidaId}/lances`, { metodo: "POST" });
+// POST /api/v1/partidas/{partidaId}/lances — pedido de replay dos botões
+// "Lance" e "Falta". 422 LANCES_DESATIVADOS (chave do site) ou LANCES_SO_PRO
+// (grupo Free).
+export function marcarLance(chamarApi: ChamarApi, partidaId: string, categoria: CategoriaLance) {
+  return chamarApi<{ ok: true }>(`/api/v1/partidas/${partidaId}/lances`, {
+    metodo: "POST",
+    corpo: { categoria },
+  });
 }
 
 // ── Correções pós-jogo (tela de Resultado, dentro do prazo de edição) ──────
