@@ -260,11 +260,13 @@ const styles = StyleSheet.create({
   },
   cardPressionado: { backgroundColor: cores.superficieMedia },
   cardBloqueado: { opacity: 0.5 },
+  // Mesmo laranja do card em destaque do site (CLASSE_CARD_DESTAQUE em
+  // weracha-site/components/funcoes-do-grupo.tsx); tokens no tema.
   cardDestaque: {
-    borderColor: "rgba(242, 140, 30, 0.6)",
-    backgroundColor: "rgba(242, 140, 30, 0.15)",
+    borderColor: cores.laranjaDestaqueBorda,
+    backgroundColor: cores.laranjaDestaqueFundo,
   },
-  cardDestaquePressionado: { backgroundColor: "rgba(242, 140, 30, 0.25)" },
+  cardDestaquePressionado: { backgroundColor: cores.laranjaDestaqueFundoPressionado },
   cardSubDestaque: { color: "#fed7aa" },
   cardTitulo: { fontSize: 13, fontWeight: "600", color: cores.branco, textAlign: "center" },
   cardSub: { fontSize: 11, lineHeight: 15, color: cores.slate400, textAlign: "center" },

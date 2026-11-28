@@ -68,6 +68,17 @@ export const cores = {
   ambarBorda: "rgba(251, 191, 36, 0.3)",
   laranjaFundo: "rgba(242, 140, 30, 0.08)",
   laranjaBorda: "rgba(242, 140, 30, 0.35)",
+  // Laranja dos destaques da tela do grupo, com os MESMOS valores do site
+  // (2026-11-28, o usuário preferiu os do site):
+  // - card em destaque dos Atalhos ("Meu score"/"Avaliar") = CLASSE_CARD_DESTAQUE
+  //   de weracha-site/components/funcoes-do-grupo.tsx (border /60, bg /15, hover /20);
+  // - avisos laranja (ex.: "Chamar todo mundo pra jogar") = os botões
+  //   border-brand-orange/30 bg-brand-orange/10 de weracha-site/app/grupos/[id]/page.tsx.
+  laranjaDestaqueFundo: "rgba(242, 140, 30, 0.15)",
+  laranjaDestaqueFundoPressionado: "rgba(242, 140, 30, 0.2)",
+  laranjaDestaqueBorda: "rgba(242, 140, 30, 0.6)",
+  laranjaAvisoFundo: "rgba(242, 140, 30, 0.1)",
+  laranjaAvisoBorda: "rgba(242, 140, 30, 0.3)",
 } as const;
 
 export const raio = {

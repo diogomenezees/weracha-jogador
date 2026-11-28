@@ -88,7 +88,7 @@ export function SeloPro({
       hitSlop={8}
       style={[styles.selo, style]}
     >
-      <Crown size={12} color={cores.branco} />
+      <Crown size={12} color={cores.dark} />
       <Text style={styles.seloTexto}>Pro</Text>
     </Pressable>
   );
@@ -144,7 +144,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
   },
-  seloTexto: { color: cores.branco, fontSize: 12, fontWeight: "600" },
+  // Texto escuro sobre o laranja, igual aos botões laranja (rodapé etc.).
+  seloTexto: { color: cores.dark, fontSize: 12, fontWeight: "700" },
   // Em repouso, igual ao infoPill do resultado (data, sorteio).
   seloFree: {
     gap: 4,

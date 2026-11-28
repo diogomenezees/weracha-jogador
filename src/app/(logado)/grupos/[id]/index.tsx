@@ -1289,7 +1289,8 @@ function Banner({
     cor === "teal"
       ? { borda: cores.avisoBorda, fundo: cores.avisoFundo, texto: cores.teal }
       : cor === "orange"
-        ? { borda: cores.laranjaBorda, fundo: cores.laranjaFundo, texto: cores.orange }
+        ? // Mesmo laranja dos avisos do site (border /30, bg /10); tokens no tema.
+          { borda: cores.laranjaAvisoBorda, fundo: cores.laranjaAvisoFundo, texto: cores.orange }
         : { borda: cores.erroBorda, fundo: cores.erroFundo, texto: cores.erroTexto };
   return (
     <Pressable
