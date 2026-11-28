@@ -22,6 +22,7 @@ import {
   BarChart3,
   Clock,
   Eye,
+  Goal,
   HeartHandshake,
   Lock,
   Settings,
@@ -54,6 +55,7 @@ export default function ConfiguracoesDoGrupo() {
   const [scoreTodos, setScoreTodos] = useState(false);
   const [notasTodos, setNotasTodos] = useState(false);
   const [scoreEditavel, setScoreEditavel] = useState(true);
+  const [confirmadosGol, setConfirmadosGol] = useState(true);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -81,6 +83,7 @@ export default function ConfiguracoesDoGrupo() {
         setScoreTodos(!!d.grupo.scoreVisivelTodos);
         setNotasTodos(!!d.grupo.notasVisiveisTodos);
         setScoreEditavel(d.grupo.scoreEditavelPeloJogador !== false);
+        setConfirmadosGol(d.grupo.confirmadosMarcamGol !== false);
       })
       .catch(() => vivo && router.replace(`/grupos/${id}`));
     return () => {
@@ -100,6 +103,7 @@ export default function ConfiguracoesDoGrupo() {
         scoreVisivelTodos: scoreTodos,
         notasVisiveisTodos: notasTodos,
         scoreEditavelPeloJogador: scoreEditavel,
+        confirmadosMarcamGol: confirmadosGol,
       });
       voltarParaGrupo();
     } catch (e) {
@@ -231,6 +235,23 @@ export default function ConfiguracoesDoGrupo() {
               pra cair num time mais fraco.
             </Text>
           ) : null}
+        </Secao>
+
+        <Secao
+          Icone={Goal}
+          titulo="Confirmados marcam gol"
+          descricao="Ligado, quem confirmou presença na partida aperta Gol no Ao vivo. Desligado, só os admins marcam gol."
+          acao={
+            <Interruptor
+              ligado={confirmadosGol}
+              onChange={setConfirmadosGol}
+              rotulo="Confirmados marcam gol"
+            />
+          }
+        >
+          <Text style={styles.dica}>
+            Quem não fez check-in nem está num time nunca marca gol. Só acompanha o placar.
+          </Text>
         </Secao>
 
         {/* Score e notas na mesma seção: são as duas chaves que expõem a

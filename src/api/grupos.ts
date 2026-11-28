@@ -99,6 +99,8 @@ export async function salvarConfiguracoesDoGrupo(
     notasVisiveisTodos?: boolean;
     // Idem (desde 2026-11-17): false = só admin muda score no grupo.
     scoreEditavelPeloJogador?: boolean;
+    // Idem (desde 2026-11-22): false = só admin marca gol no Ao vivo.
+    confirmadosMarcamGol?: boolean;
   }
 ) {
   const { grupo } = await chamarApi<{ ok: true; grupo?: Grupo }>(

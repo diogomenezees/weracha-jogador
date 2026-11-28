@@ -16,6 +16,7 @@ import { cores, raio } from "@/tema";
 import { CHAVE_GERAL, type DadosArtilheiros } from "@/contrato/tipos";
 import { ALTURA_RODAPE_SEM_GRUPO, EstadoSemGrupo, EstadoVazio, RodapeSemGrupo } from "@/ui/SemGrupo";
 import { semGolAinda } from "@/artilheiros/ranking";
+import { usePuxarParaAtualizar } from "@/ui/usePuxarParaAtualizar";
 
 export default function ArtilheirosGlobal() {
   // Sem folga embaixo, a barra de botões do Android fica em cima do último item.
@@ -66,6 +67,19 @@ export default function ArtilheirosGlobal() {
     [chamarApi]
   );
 
+  // Puxar pra atualizar: rebusca o mesmo recorte que está na tela (Geral ou o grupo
+  // do chip).
+  const grupoNaTela = dados?.escopo.tipo === "grupo" ? (dados.escopo.grupoId ?? null) : null;
+  const puxar = usePuxarParaAtualizar(async () => {
+    const [status, d] = await Promise.all([
+      buscarStatusExclusao(chamarApi),
+      buscarArtilheiros(chamarApi, grupoNaTela ? { grupoId: grupoNaTela } : { geral: true }),
+    ]);
+    setContaPendente(status.solicitacaoPendente != null);
+    setDados(d);
+    setErro(null);
+  });
+
   const voltar = <Navbar voltar="Painel" />;
 
   if (erro) {
@@ -105,7 +119,7 @@ export default function ArtilheirosGlobal() {
   return (
     <SafeAreaView style={styles.tela} edges={["top", "left", "right"]}>
       {voltar}
-      <ScrollView contentContainerStyle={[styles.scroll, semGrupoAinda ? { flexGrow: 1, paddingBottom: ALTURA_RODAPE_SEM_GRUPO + insets.bottom } : aguardandoGol ? { flexGrow: 1, paddingBottom: 40 + insets.bottom } : { paddingBottom: 40 + insets.bottom }]} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.scroll, semGrupoAinda ? { flexGrow: 1, paddingBottom: ALTURA_RODAPE_SEM_GRUPO + insets.bottom } : aguardandoGol ? { flexGrow: 1, paddingBottom: 40 + insets.bottom } : { paddingBottom: 40 + insets.bottom }]} showsVerticalScrollIndicator={false} refreshControl={puxar}>
         <View style={styles.cabecalho}>
           <TituloTela Icone={Goal}>Artilheiros</TituloTela>
           <Text style={styles.sub}>Ranking de gols nos grupos que você faz parte.</Text>

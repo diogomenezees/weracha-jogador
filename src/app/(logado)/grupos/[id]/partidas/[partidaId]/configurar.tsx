@@ -34,6 +34,7 @@ import {
 } from "@/partida/ui";
 import { buscarPartida, checkinAberto } from "@/grupos";
 import { useSessao } from "@/sessao/contexto";
+import { usePuxarParaAtualizar } from "@/ui/usePuxarParaAtualizar";
 import {
   ArrowDownAZ,
   Clock,
@@ -169,6 +170,18 @@ export default function TelaConfigurar() {
       vivo = false;
     };
   }, [carregar, tentativa]);
+
+  // Puxar pra atualizar: só a lista de quem confirmou (alguém chegando em cima da
+  // hora). Os campos que o admin está ajustando (jogadores por time, modo, rodada)
+  // ficam como estão. Se outro admin já sorteou, segue pro resultado.
+  const puxar = usePuxarParaAtualizar(async () => {
+    const jaTemResultado = await buscarResultadoAtivo(chamarApi, partidaId);
+    if (jaTemResultado) {
+      router.replace(`/grupos/${id}/partidas/${partidaId}/resultado`);
+      return;
+    }
+    setPresentes(montarPresentes(await buscarApoioDaPartida(chamarApi, partidaId)));
+  });
 
   const total = presentes.length;
   const minimo = jogadoresPorTime * 2;
@@ -311,7 +324,11 @@ export default function TelaConfigurar() {
 
   return (
     <TelaPartida voltar="Check-in">
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        showsVerticalScrollIndicator={false}
+        refreshControl={puxar}
+      >
         <Cabecalho titulo="Configurar partida" Icone={Settings} grupoNome={g.nome} descricao={p.descricao} />
         <SegOrdenacao
           opcoes={[

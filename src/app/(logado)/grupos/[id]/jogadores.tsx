@@ -43,6 +43,7 @@ import {
   Wallet,
 } from "@/ui/Icone";
 import { Navbar } from "@/ui/Navbar";
+import { usePuxarParaAtualizar } from "@/ui/usePuxarParaAtualizar";
 import { useSessao } from "@/sessao/contexto";
 import { useDialogos } from "@/ui/Dialogos";
 import { SeloPapel } from "@/ui/SeloPapel";
@@ -125,6 +126,7 @@ export default function GerenciarJogadores() {
       // mantém
     }
   }, [carregar]);
+  const puxar = usePuxarParaAtualizar(recarregar);
 
   // Convite do grupo (sem partida), pro membro encaminhar direto daqui. Mesmo
   // link do modal "Convidar jogadores" da tela do grupo.
@@ -385,6 +387,7 @@ export default function GerenciarJogadores() {
       <ScrollView
         contentContainerStyle={[styles.scroll, { paddingBottom: 120 + insets.bottom }]}
         showsVerticalScrollIndicator={false}
+        refreshControl={puxar}
       >
         <View style={styles.cabecalho}>
           <View style={styles.tituloLinha}>

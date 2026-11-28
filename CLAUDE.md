@@ -79,6 +79,14 @@ caminhos do Android Studio). Build nativo real só quando for pra loja (EAS).
   `src/{artilheiros,resenha,enquetes,jogadores}/`. Avatar em
   `src/ui/AvatarJogador.tsx`. Janela de check-in e formatação de partida em
   `src/partidas.ts` (sem fuso SP explícito: o cliente é local).
+- **Toda tela que mostra dado do servidor tem "puxar pra atualizar"**: `const puxar =
+  usePuxarParaAtualizar(async () => { ...rebusca e grava no estado... })` (de
+  `src/ui/usePuxarParaAtualizar.tsx`) e `refreshControl={puxar}` na ScrollView principal.
+  O spinner espera a recarga e os dados antigos ficam na tela até os novos chegarem.
+  Chamar o hook antes dos `return` antecipados (erro/carregando). Fora: formulários
+  (criar grupo, nova enquete, configurações, quadra, perfil, contato, sorteio) e fluxos
+  passo a passo (avaliação, onboarding), onde recarregar apagaria o que a pessoa fez. Em
+  tela mista (Configurar a partida), o gesto só recarrega a parte que não é editada.
 - **Tela com `TextInput` no meio da rolagem usa `ScrollTeclado`** (`src/ui/ScrollTeclado.tsx`)
   no lugar de `ScrollView`: encolhe a área quando o teclado abre e rola até o campo que
   ganhou foco (senão o teclado cobre o campo). Modais (`Modal`) já se ajustam sozinhos no

@@ -27,6 +27,7 @@ import { TelaCarregando, TelaErro } from "@/painel/ui";
 import { CardsReplay } from "@/partida/CardsReplay";
 import { PainelGols } from "@/partida/PainelGols";
 import { BannerCam } from "@/partida/BannerCam";
+import { usePuxarParaAtualizar } from "@/ui/usePuxarParaAtualizar";
 import { LinhaReplaysExpirados } from "@/partida/LinhaReplaysExpirados";
 import { ReplaysDoJogadorInline } from "@/partida/ReplaysDoJogadorInline";
 import { useCampanhasNoAr } from "@/resenha/BannerDoFeed";
@@ -69,9 +70,11 @@ import {
   Shuffle,
   Star,
   TriangleAlert,
+  Trophy,
   Volleyball,
   UserCheck,
   UserPlus,
+  Users,
   X,
 } from "@/ui/Icone";
 import { buscarPartida, duracaoDaPartida, horasDoCheckin, partidasPassadas } from "@/grupos";
@@ -239,6 +242,9 @@ export default function TelaResultado() {
       vivo = false;
     };
   }, [carregar, tentativa]);
+  // Puxar pra atualizar: a mesma carga completa (times, gols, lances, replays e
+  // comentários), sem trocar a tela por "Carregando...".
+  const puxar = usePuxarParaAtualizar(carregar);
 
   async function salvarDescricao() {
     if (!partida) return;
@@ -487,9 +493,14 @@ export default function TelaResultado() {
 
   return (
     <TelaPartida voltar="Grupo">
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        showsVerticalScrollIndicator={false}
+        refreshControl={puxar}
+      >
         <Cabecalho
           titulo={encerrada ? "Resultado" : "Times sorteados"}
+          Icone={encerrada ? Trophy : Users}
           grupoNome={g.nome}
           descricao={p.descricao}
           direita={
@@ -504,6 +515,15 @@ export default function TelaResultado() {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.bridges}
         >
+          {/* Selo PRO primeiro, antes do esporte (desde 2026-11-28, igual ao site);
+              o FREE vai por último. */}
+          {estadoPro?.pro && (
+            <SeloPro
+              pro={estadoPro}
+              meuId={sessao.fase === "logado" ? sessao.jogador.id : undefined}
+              style={{ alignSelf: "center" }}
+            />
+          )}
           <PilulaEsporte esporte={g.esporte} clicavel />
           {g.quadraId ? (
             <Pressable style={[styles.esportePill, styles.quadraPill]} onPress={() => setModalQuadra(true)}>
@@ -534,12 +554,13 @@ export default function TelaResultado() {
               </Text>
             </View>
           )}
-          {/* Selo PRO/FREE à direita das pílulas (igual ao site). */}
-          <SeloPro
-            pro={estadoPro}
-            meuId={sessao.fase === "logado" ? sessao.jogador.id : undefined}
-            style={{ alignSelf: "center" }}
-          />
+          {estadoPro && !estadoPro.pro && (
+            <SeloPro
+              pro={estadoPro}
+              meuId={sessao.fase === "logado" ? sessao.jogador.id : undefined}
+              style={{ alignSelf: "center" }}
+            />
+          )}
         </ScrollView>
         {/* Só no resultado de partida finalizada e com mais de uma pra navegar.
             replace: o "Grupo" do topo continua indo pro grupo, sem passar por cada

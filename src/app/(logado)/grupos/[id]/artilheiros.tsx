@@ -13,6 +13,7 @@ import { TelaArtilheiros } from "@/artilheiros/TelaArtilheiros";
 import { Goal, Share2, Users } from "@/ui/Icone";
 import { Navbar } from "@/ui/Navbar";
 import { TituloTela } from "@/ui/TituloTela";
+import { usePuxarParaAtualizar } from "@/ui/usePuxarParaAtualizar";
 import { TelaCarregando, TelaErro } from "@/painel/ui";
 import { useSessao } from "@/sessao/contexto";
 import { cores } from "@/tema";
@@ -72,6 +73,10 @@ export default function ArtilheirosDoGrupo() {
       vivo = false;
     };
   }, [carregar, tentativa]);
+  const puxar = usePuxarParaAtualizar(async () => {
+    setDados(await carregar());
+    setErro(null);
+  });
 
   const voltar = <Navbar voltar="Grupo" />;
 
@@ -113,7 +118,7 @@ export default function ArtilheirosDoGrupo() {
   return (
     <SafeAreaView style={styles.tela} edges={["top", "left", "right"]}>
       {voltar}
-      <ScrollView contentContainerStyle={[styles.scroll, { flexGrow: 1, paddingBottom: 40 + insets.bottom }]} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.scroll, { flexGrow: 1, paddingBottom: 40 + insets.bottom }]} showsVerticalScrollIndicator={false} refreshControl={puxar}>
         <View style={styles.cabecalho}>
           <View style={styles.tituloLinha}>
             <TituloTela Icone={Goal}>Artilheiros</TituloTela>

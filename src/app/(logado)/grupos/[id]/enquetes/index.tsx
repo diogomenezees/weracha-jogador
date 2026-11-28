@@ -12,6 +12,7 @@ import { ModalEnquete } from "@/enquetes/ModalEnquete";
 import { BarChart3, Users } from "@/ui/Icone";
 import { Navbar } from "@/ui/Navbar";
 import { TituloTela } from "@/ui/TituloTela";
+import { usePuxarParaAtualizar } from "@/ui/usePuxarParaAtualizar";
 import { BotaoLaranja, TelaCarregando, TelaErro } from "@/painel/ui";
 import { useSessao } from "@/sessao/contexto";
 import { cores, raio } from "@/tema";
@@ -70,6 +71,7 @@ export default function EnquetesDoGrupoTela() {
       // mantém o estado atual
     }
   }, [carregar]);
+  const puxar = usePuxarParaAtualizar(recarregar);
 
   const voltar = <Navbar voltar="Grupo" />;
 
@@ -102,6 +104,7 @@ export default function EnquetesDoGrupoTela() {
       <ScrollView
         contentContainerStyle={[styles.scroll, ativas.length === 0 && encerradas.length === 0 && { flexGrow: 1 }]}
         showsVerticalScrollIndicator={false}
+        refreshControl={puxar}
       >
         <View style={styles.cabecalho}>
           <TituloTela Icone={BarChart3}>Enquetes</TituloTela>

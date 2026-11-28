@@ -176,6 +176,9 @@ export type Grupo = {
   // true = cada jogador ajusta o próprio score; false = só os admins mudam e o
   // jogador vê o dele com cadeado (desde 2026-11-17; opcional, ausente = true).
   scoreEditavelPeloJogador?: boolean;
+  // true = admins + quem confirmou presença na partida marcam gol no Ao vivo;
+  // false = só os admins (desde 2026-11-22; opcional, ausente = true).
+  confirmadosMarcamGol?: boolean;
   // LEGADO: sempre true desde 2026-11-11 (a avaliação não desliga mais).
   avaliacaoAtiva?: boolean;
   // true = todo membro vê a tela "Notas da galera" (desde 2026-11-11; opcional).
@@ -719,6 +722,13 @@ export type EstadoAoVivoCompleto = {
   mostrarBannerCam?: boolean;
   golsGravadosNuvem: number;
   lancesGravadosNuvem: number;
+  /**
+   * Eu posso apertar "Gol" (e segurar pra desfazer). false = esconde o botão e
+   * mostra o porquê (motivoSemGol). Ausente em site antigo = pode (como antes).
+   */
+  possoMarcarGol?: boolean;
+  /** NAO_CONFIRMADO: sem check-in e fora do sorteio. SO_ADMIN: o grupo deixou só admin. */
+  motivoSemGol?: "NAO_CONFIRMADO" | "SO_ADMIN" | null;
 };
 
 /** GET /api/v1/partidas/{id}/{gols,lances} — um gol ou lance com seus vídeos. */
@@ -769,6 +779,10 @@ export type GrupoPainel = {
   quadraNome: string | null;
   situacao: "ATIVO" | "AGUARDANDO_RENOVACAO" | "AGUARDANDO_NOVO_JOGO";
   proximaPartida: { data: string; checkinDisponivel: boolean } | null;
+  // Grupo é Pro agora (patrocínio ou cortesia), pro selo PRO no card. Estado real,
+  // com a chave "Cobrança do Pro" ligada ou não, igual ao selo da tela do grupo.
+  // Desde 2026-11-28, aditivo (app antigo ignora; servidor antigo não manda).
+  pro?: boolean;
 };
 
 export type ProximoJogoPainel = {

@@ -99,6 +99,8 @@ const POR_CODIGO: Record<string, string> = {
   GOL_CANCELADO_MIGRACAO_BLOQUEADA: "Reative o gol antes de migrar.",
   LANCES_DESATIVADOS: "Marcar lance e falta está desativado no momento.",
   LANCES_SO_PRO: "Gravar lance e falta é do plano Pro do grupo.",
+  GOL_SO_CONFIRMADOS: "Só quem confirmou presença nesta partida marca gol.",
+  GOL_SO_ADMIN: "Neste grupo, só os admins marcam gol.",
   PARTIDA_NAO_ENCONTRADA: "Partida não encontrada.",
 
   // Check-in e Configurações do grupo (desde 2026-10-28)

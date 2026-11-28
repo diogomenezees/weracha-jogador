@@ -11,6 +11,7 @@ import { ModalEnquete } from "@/enquetes/ModalEnquete";
 import { Plus, BarChart3, Users } from "@/ui/Icone";
 import { Navbar } from "@/ui/Navbar";
 import { TituloTela } from "@/ui/TituloTela";
+import { usePuxarParaAtualizar } from "@/ui/usePuxarParaAtualizar";
 import { TelaCarregando, TelaErro } from "@/painel/ui";
 import { useSessao } from "@/sessao/contexto";
 import { cores, raio } from "@/tema";
@@ -66,6 +67,7 @@ export default function EnquetesGlobal() {
       // mantém
     }
   }, [chamarApi]);
+  const puxar = usePuxarParaAtualizar(recarregar);
 
   const voltar = <Navbar voltar="Painel" />;
 
@@ -104,6 +106,7 @@ export default function EnquetesGlobal() {
           (temGrupo === false || (todas.length === 0 && !variosGrupos)) && { flexGrow: 1 },
         ]}
         showsVerticalScrollIndicator={false}
+        refreshControl={puxar}
       >
         <View style={styles.cabecalho}>
           <TituloTela Icone={BarChart3}>Enquetes</TituloTela>

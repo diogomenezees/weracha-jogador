@@ -15,6 +15,7 @@ import { useSessao } from "@/sessao/contexto";
 import { cores, raio } from "@/tema";
 import { ChevronRight, ExternalLink, Store } from "@/ui/Icone";
 import { Navbar } from "@/ui/Navbar";
+import { usePuxarParaAtualizar } from "@/ui/usePuxarParaAtualizar";
 import { TituloTela } from "@/ui/TituloTela";
 import type { Parceiro } from "@/contrato/tipos";
 
@@ -45,6 +46,7 @@ export default function Parcerias() {
       vivo = false;
     };
   }, [carregar, tentativa]);
+  const puxar = usePuxarParaAtualizar(carregar);
 
   if (erro && !parceiros) {
     return (
@@ -69,7 +71,7 @@ export default function Parcerias() {
   return (
     <SafeAreaView style={styles.tela} edges={["top", "left", "right"]}>
       <Navbar voltar="Painel" />
-      <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: 40 + insets.bottom }]} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: 40 + insets.bottom }]} showsVerticalScrollIndicator={false} refreshControl={puxar}>
         <View style={styles.cabecalho}>
           <TituloTela Icone={Store}>Parcerias</TituloTela>
           <Text style={styles.sub}>

@@ -74,6 +74,7 @@ import {
 import { useSessao } from "@/sessao/contexto";
 import { cores, raio } from "@/tema";
 import { ScrollTeclado } from "@/ui/ScrollTeclado";
+import { usePuxarParaAtualizar } from "@/ui/usePuxarParaAtualizar";
 import type {
   DadosDeApoioDaPartida,
   Grupo,
@@ -159,6 +160,18 @@ export default function TelaCheckin() {
       vivo = false;
     };
   }, [chamarApi, id, partidaId, carregarApoio, tentativa]);
+
+  // Puxar pra atualizar: mesma carga do início (grupo + confirmados), sem trocar a
+  // tela por "Carregando...". O poll de 5s segue igual.
+  const puxar = usePuxarParaAtualizar(async () => {
+    const dados = await buscarDadosDoGrupo(chamarApi, id);
+    const g = dados.grupo ?? null;
+    const p = g ? buscarPartida(g, partidaId) ?? null : null;
+    setGrupo(g);
+    setPartida(p);
+    if (g && p) await carregarApoio();
+    setErro(null);
+  });
 
   // Polling 5s (só com o app em primeiro plano).
   useEffect(() => {
@@ -471,7 +484,11 @@ export default function TelaCheckin() {
 
   return (
     <TelaPartida voltar="Grupo">
-      <ScrollTeclado contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollTeclado
+        contentContainerStyle={styles.scroll}
+        showsVerticalScrollIndicator={false}
+        refreshControl={puxar}
+      >
         <Cabecalho
           titulo="Lista de presença"
           Icone={UserCheck}

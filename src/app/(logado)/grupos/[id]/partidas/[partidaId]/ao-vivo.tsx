@@ -61,6 +61,7 @@ import { useDialogos } from "@/ui/Dialogos";
 import { useCorrecaoDeGols } from "@/partida/CorrecaoDeGols";
 import { cores, raio } from "@/tema";
 import { useVoltarDoCelular } from "@/ui/useVoltarDoCelular";
+import { usePuxarParaAtualizar } from "@/ui/usePuxarParaAtualizar";
 import type {
   CategoriaLance,
   EstadoAoVivoCompleto,
@@ -220,6 +221,27 @@ export default function TelaAoVivo() {
       .catch(() => {});
   }, [aba, totMarcados, totGravados, totLances, totLancesGrav, totNuvem, partida, chamarApi, partidaId]);
 
+  // Puxar pra atualizar: o placar já vem do poll de 3s, mas o gesto força tudo na hora.
+  // A `tentativa` refaz a carga inicial (grupo, presentes e o redirecionamento se a
+  // partida já mudou de fase); o spinner espera o estado ao vivo e, com Histórico ou
+  // Lances aberto, as listas de replay.
+  const puxar = usePuxarParaAtualizar(async () => {
+    setTentativa((t) => t + 1);
+    const comListas = aba === "HISTORICO" || aba === "LANCES";
+    await Promise.all([
+      carregarAoVivo(),
+      comListas
+        ? Promise.all([
+            buscarGols(chamarApi, partidaId, { incluirCancelados: true }),
+            buscarLances(chamarApi, partidaId),
+          ]).then(([gs, ls]) => {
+            setGols(gs);
+            setLances(ls);
+          })
+        : null,
+    ]);
+  });
+
   const irParaTimes = () => router.replace(`/grupos/${id}/partidas/${partidaId}/resultado`);
 
   function comemorar(titulo: string, sub?: string) {
@@ -320,6 +342,8 @@ export default function TelaAoVivo() {
   }
 
   const { estado, config, golsPorJogador, golsGravadosPorJogador } = aoVivo;
+  // Site antigo não manda o campo: segue liberado, como sempre foi.
+  const possoMarcarGol = aoVivo.possoMarcarGol !== false;
   const restante = segundosRestantesAgora(estado, agora);
   const zerado = restante <= 0;
   const rodando = estado.status === "RODANDO";
@@ -393,7 +417,11 @@ export default function TelaAoVivo() {
 
   return (
     <TelaPartida voltar="Times" onVoltar={irParaTimes}>
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        showsVerticalScrollIndicator={false}
+        refreshControl={puxar}
+      >
         <Cabecalho
           titulo="Ao vivo"
           Icone={Radio}
@@ -509,7 +537,11 @@ export default function TelaAoVivo() {
               <View style={{ flexShrink: 1 }}>
                 <Eyebrow>Lista de artilheiros ({ordenados.length})</Eyebrow>
                 <DicaSubtitulo>
-                  Toque em Gol pra marcar na hora.
+                  {possoMarcarGol
+                    ? "Toque em Gol pra marcar na hora."
+                    : aoVivo.motivoSemGol === "SO_ADMIN"
+                      ? "Neste grupo, só os admins marcam gol."
+                      : "Só confirmados marcam gol."}
                 </DicaSubtitulo>
               </View>
               <View style={styles.ordGrupo}>
@@ -553,13 +585,17 @@ export default function TelaAoVivo() {
                     <View style={styles.golDireita}>
                       <View style={styles.golLinha}>
                         <Text style={styles.golN}>{n}</Text>
-                        <Pressable
-                          style={[styles.golBtn, emCooldown.has(j.id) && styles.golBtnOff]}
-                          disabled={emCooldown.has(j.id)}
-                          onPress={() => void handleMarcarGol(j)}
-                        >
-                          <Text style={styles.golBtnTexto}>Gol</Text>
-                        </Pressable>
+                        {/* Sem permissão (não confirmou presença, ou o grupo
+                            deixou só admin): só acompanha. O site recusa igual. */}
+                        {possoMarcarGol && (
+                          <Pressable
+                            style={[styles.golBtn, emCooldown.has(j.id) && styles.golBtnOff]}
+                            disabled={emCooldown.has(j.id)}
+                            onPress={() => void handleMarcarGol(j)}
+                          >
+                            <Text style={styles.golBtnTexto}>Gol</Text>
+                          </Pressable>
+                        )}
                       </View>
                       {grav > 0 && (
                         <View style={styles.golGravLinha}>

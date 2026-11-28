@@ -13,6 +13,7 @@ import { GraficoNotasDaGalera } from "@/partida/GraficoNotasDaGalera";
 import { useSessao } from "@/sessao/contexto";
 import { BarChart3, Clock, Users } from "@/ui/Icone";
 import { Navbar } from "@/ui/Navbar";
+import { usePuxarParaAtualizar } from "@/ui/usePuxarParaAtualizar";
 import { Text } from "@/ui/Texto";
 import { TituloTela } from "@/ui/TituloTela";
 import { cores } from "@/tema";
@@ -53,6 +54,10 @@ export default function NotasDaGalera() {
       vivo = false;
     };
   }, [carregar, tentativa]);
+  const puxar = usePuxarParaAtualizar(async () => {
+    setEstado(await carregar());
+    setErro(null);
+  });
 
   const voltar = <Navbar voltar="Resultado" />;
 
@@ -89,6 +94,7 @@ export default function NotasDaGalera() {
       <ScrollView
         contentContainerStyle={[styles.scroll, { paddingBottom: 40 + insets.bottom }]}
         showsVerticalScrollIndicator={false}
+        refreshControl={puxar}
       >
         <View style={styles.cabecalho}>
           <TituloTela Icone={BarChart3}>Notas da galera</TituloTela>
