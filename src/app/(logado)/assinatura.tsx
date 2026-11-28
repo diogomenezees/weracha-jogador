@@ -811,7 +811,7 @@ function LinhaGrupo({
     detalhe = `${grupo.excluido ? "Grupo excluído" : "Você saiu"}. A vaga fica ocupada até ${dataCurta(grupo.pro.ate)}.`;
   } else if (cobrancaLigada && grupo.pro.pro) {
     frase = grupo.patrocinadoPorMim
-      ? "Agora os gols de vocês vão pra nuvem. A galera toda assiste, comenta e baixa os replays."
+      ? "Tudo do Pro liberado pra galera."
       : "Os gols desse grupo já vão pra nuvem pra galera toda assistir.";
     detalhe =
       textoDoPatrocinio(grupo.pro, meuId) +
@@ -829,7 +829,11 @@ function LinhaGrupo({
         {detalhe && <Text style={styles.grupoDetalhe}>{detalhe}</Text>}
       </View>
       {grupo.pro.pro && (
-        <SeloPro pro={grupo.pro} meuId={meuId} style={styles.seloGrupo} semFree />
+        // Coluna da mesma largura do botão Patrocinar: o selo fica centralizado nela
+        // (nos dois sentidos) e no mesmo eixo do botão nos outros cards.
+        <View style={styles.colunaSelo}>
+          <SeloPro pro={grupo.pro} meuId={meuId} style={styles.seloGrupo} semFree grande />
+        </View>
       )}
       {podePatrocinar && !grupo.pro.pro && grupo.souMembro && (
         <Pressable
@@ -968,12 +972,12 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   grupoNome: { color: cores.branco, fontSize: 14, fontWeight: "600" },
-  seloGrupo: { alignSelf: "flex-start" },
+  seloGrupo: { alignSelf: "center" },
+  colunaSelo: { width: 92, alignSelf: "stretch", alignItems: "center", justifyContent: "center" },
   grupoPro: {
     borderColor: cores.orange,
     borderWidth: 1.5,
     backgroundColor: "rgba(242,140,30,0.08)",
-    alignItems: "flex-start",
   },
   grupoFrase: { color: cores.branco, fontSize: 13, lineHeight: 19, marginTop: 6 },
   explicaGrupos: { color: cores.slate400, fontSize: 13, lineHeight: 19, marginTop: -4 },

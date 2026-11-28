@@ -34,12 +34,16 @@ export function SeloPro({
   meuId,
   style,
   semFree,
+  grande,
 }: {
   pro: EstadoProGrupo | null | undefined;
   meuId?: string;
   style?: StyleProp<ViewStyle>;
   // Sem o FREE (ex.: lista da própria tela Assinatura, onde ele levaria pra ela mesma).
   semFree?: boolean;
+  // Com cara de botão (fonte 13, cantos de botão, 92px), igual ao "Patrocinar"
+  // ao lado, nos cards de grupo da tela Assinatura.
+  grande?: boolean;
 }) {
   const { avisar, confirmar } = useDialogos();
   // O selo mostra o estado real do grupo (PRO ou FREE), com a chave "Cobrança do
@@ -86,10 +90,10 @@ export function SeloPro({
       accessibilityRole="button"
       accessibilityLabel={`Grupo Pro. ${texto}`}
       hitSlop={8}
-      style={[styles.selo, style]}
+      style={[styles.selo, grande && styles.seloGrande, style]}
     >
-      <Crown size={12} color={cores.dark} />
-      <Text style={styles.seloTexto}>Pro</Text>
+      <Crown size={grande ? 14 : 12} color={cores.dark} />
+      <Text style={[styles.seloTexto, grande && styles.seloGrandeTexto]}>Pro</Text>
     </Pressable>
   );
 }
@@ -146,6 +150,15 @@ const styles = StyleSheet.create({
   },
   // Texto escuro sobre o laranja, igual aos botões laranja (rodapé etc.).
   seloTexto: { color: cores.dark, fontSize: 12, fontWeight: "700" },
+  // Mesmas medidas do botão "Patrocinar" (botaoPatrocinar em (logado)/assinatura.tsx).
+  seloGrande: {
+    borderRadius: raio.campo,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    minWidth: 92,
+    justifyContent: "center",
+  },
+  seloGrandeTexto: { fontSize: 13 },
   // Em repouso, igual ao infoPill do resultado (data, sorteio).
   seloFree: {
     gap: 4,
