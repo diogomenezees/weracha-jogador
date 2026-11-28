@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "@/ui/Texto";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 
 import { cancelarExclusao } from "@/api/conta";
 import { buscarPainel } from "@/api/painel";
@@ -73,6 +73,26 @@ export default function Painel() {
       vivo = false;
     };
   }, [carregar]);
+
+  // Voltar pro painel (de assinar o Pro, patrocinar, fazer check-in, publicar
+  // resultado...) deixava a tela velha: ela só carregava no mount. Agora, a cada
+  // foco, recarrega em silêncio (sem spinner, mantém o que tem se falhar). O
+  // primeiro foco é pulado porque o effect acima já busca. Mesmo padrão da tela
+  // do grupo.
+  const carregarRef = useRef(carregar);
+  useEffect(() => {
+    carregarRef.current = carregar;
+  });
+  const primeiroFoco = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      if (primeiroFoco.current) {
+        primeiroFoco.current = false;
+        return;
+      }
+      void carregarRef.current().catch(() => {});
+    }, [])
+  );
 
   const recarregar = useCallback(
     async (modo: "botao" | "puxar") => {

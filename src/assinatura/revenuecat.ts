@@ -80,6 +80,29 @@ export async function comprarPro(pacote: PurchasesPackage): Promise<ResultadoCom
   }
 }
 
+// Texto amigável pro erro da loja na compra/restauração. O SDK devolve `code`
+// (PURCHASES_ERROR_CODE); erro que não é da loja (rede do site etc.) cai no
+// genérico de quem chama.
+export function mensagemDaLoja(e: unknown): string | null {
+  const code = (e as { code?: string } | null)?.code;
+  switch (code) {
+    case PURCHASES_ERROR_CODE.NETWORK_ERROR:
+      return "Parece que a internet caiu no meio do caminho. Confira a conexão e tente de novo.";
+    case PURCHASES_ERROR_CODE.PAYMENT_PENDING_ERROR:
+      return "A loja ainda está processando o pagamento. Assim que confirmar, o Pro aparece aqui.";
+    case PURCHASES_ERROR_CODE.PURCHASE_NOT_ALLOWED_ERROR:
+      return "Este celular não está liberado pra compras. Confira as restrições da conta da loja.";
+    case PURCHASES_ERROR_CODE.PRODUCT_ALREADY_PURCHASED_ERROR:
+      return "Essa conta da loja já tem o Pro. Use Restaurar compras pra trazer ele pra cá.";
+    case PURCHASES_ERROR_CODE.STORE_PROBLEM_ERROR:
+      return "A loja do celular não respondeu agora. Espere um pouquinho e tente de novo.";
+    case PURCHASES_ERROR_CODE.PRODUCT_NOT_AVAILABLE_FOR_PURCHASE_ERROR:
+      return "O Pro não está disponível pra compra neste celular agora.";
+    default:
+      return null;
+  }
+}
+
 // "Restaurar compras" (exigido pela Apple). Depois a tela sincroniza com o site.
 export async function restaurarCompras(): Promise<void> {
   await Purchases.restorePurchases();

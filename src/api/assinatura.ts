@@ -25,6 +25,13 @@ export function sincronizarAssinatura(
   return chamarApi("/api/v1/assinatura/sincronizar", { metodo: "POST" });
 }
 
+// POST /api/v1/dev/zerar-assinaturas — SÓ DEV (o site responde 404 fora do
+// next dev com banco local). Zera assinaturas e patrocínios do site local e os
+// clientes da Test Store no RevenueCat, pra testar a compra do zero.
+export function zerarAssinaturasDeTeste(chamarApi: ChamarApi): Promise<{ ok: true }> {
+  return chamarApi("/api/v1/dev/zerar-assinaturas", { metodo: "POST" });
+}
+
 // POST /api/v1/grupos/{id}/patrocinar — irreversível; a tela confirma antes.
 export function patrocinarGrupo(chamarApi: ChamarApi, grupoId: string): Promise<{ ok: true }> {
   return chamarApi(`/api/v1/grupos/${grupoId}/patrocinar`, { metodo: "POST" });

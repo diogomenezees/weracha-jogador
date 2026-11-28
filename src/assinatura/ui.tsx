@@ -25,7 +25,7 @@ export function textoDoPatrocinio(pro: EstadoProGrupo, meuId?: string): string {
   return "Grupo Pro";
 }
 
-// Pílula do plano do grupo, à direita das de esporte/horários e no MESMO formato
+// Pílula do plano do grupo (PRO primeiro da linha, FREE por último, desde 2026-11-28) e no MESMO formato
 // delas, mudando só a cor (decidido 2026-11-20): PRO laranja (tocar mostra quem
 // patrocina) e FREE cinza (tocar abre o modal com "Conhecer o Pro").
 // Grupo sem Pro ganha o selo FREE. Os dois valem com a cobrança ligada ou não.
@@ -115,10 +115,10 @@ export function CardAssinatura({ resumo, style }: { resumo: ResumoPro | null; st
   const Icone = resumo.ehPatrocinador ? HeartHandshake : Crown;
   const titulo = resumo.ehPatrocinador
     ? `Você patrocina ${resumo.vagas.usadas} de ${resumo.vagas.max} grupos`
-    : "Seu grupo é Pro";
+    : "Seu racha já tem patrocinador";
   const texto = resumo.ehPatrocinador
     ? "Veja seus grupos e patrocine outros."
-    : "Os gols do racha vão pra nuvem. Veja a assinatura.";
+    : "Os gols vão pra nuvem graças a alguém da galera. Veja quem é.";
   return (
     <Pressable onPress={() => router.push("/assinatura")} style={[styles.card, style]}>
       <Icone size={20} color={cores.orange} />

@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -17,16 +18,22 @@ import {
   buscarTelaAssinatura,
   patrocinarGrupo,
   sincronizarAssinatura,
+  zerarAssinaturasDeTeste,
 } from "@/api/assinatura";
 import {
   buscarPacotePro,
   comprarPro,
   compraDisponivel,
+  mensagemDaLoja,
   restaurarCompras,
 } from "@/assinatura/revenuecat";
 import { dataCurta, SeloPro, textoDoPatrocinio } from "@/assinatura/ui";
 import { abrirNoNavegador, URL_PRIVACIDADE, URL_TERMOS } from "@/config/links";
-import type { GrupoNaAssinatura, TelaAssinatura } from "@/contrato/tipos";
+import type {
+  AssinaturaDoJogador,
+  GrupoNaAssinatura,
+  TelaAssinatura,
+} from "@/contrato/tipos";
 import { mensagemDoErro } from "@/mensagens-erro";
 import { BotaoLaranja, Eyebrow, TelaCarregando, TelaErro } from "@/painel/ui";
 import { useSessao } from "@/sessao/contexto";
@@ -35,10 +42,18 @@ import {
   Check,
   ChevronDown,
   Clock,
+  Cloud,
   Crown,
   ExternalLink,
   HeartHandshake,
+  Lock,
+  RotateCcw,
+  Users,
+  Zap,
+  type LucideIcon,
 } from "@/ui/Icone";
+import { ModalCelebracao } from "@/assinatura/ModalCelebracao";
+import { ModalErro } from "@/assinatura/ModalErro";
 import { useDialogos } from "@/ui/Dialogos";
 import { Navbar } from "@/ui/Navbar";
 import { FAMILIA_MONO, Text } from "@/ui/Texto";
@@ -67,26 +82,55 @@ export default function Assinatura() {
   const [tentativa, setTentativa] = useState(0);
   const [atualizando, setAtualizando] = useState(false);
   const [comprando, setComprando] = useState(false);
+  const [restaurando, setRestaurando] = useState(false);
   const [patrocinando, setPatrocinando] = useState<string | null>(null);
 
+  const [celebracao, setCelebracao] = useState<Celebracao | null>(null);
+  const [erroModal, setErroModal] = useState<ErroModal | null>(null);
+  const scrollRef = useRef<ScrollView>(null);
+  const gruposY = useRef(0);
+
   const carregar = useCallback(async () => {
-    setDados(await buscarTelaAssinatura(chamarApi));
+    const d = await buscarTelaAssinatura(chamarApi);
+    setDados(d);
+    return d;
   }, [chamarApi]);
 
   useEffect(() => {
     let vivo = true;
+    let carregou = false;
     (async () => {
       try {
-        await carregar();
+        const d = await carregar();
+        carregou = true;
         if (vivo) setErro(null);
+        // Ao abrir, o site reconsulta o RevenueCat em segundo plano: renovação
+        // que o webhook ainda não trouxe (ou que nunca chega, no site local) não
+        // deixa a tela mostrar o Pro vencido. Best-effort, sem travar a tela. Só
+        // pra quem já assinou alguma vez: consultar o RevenueCat cria o cliente
+        // lá, e quem nunca comprou não tem o que atualizar (a compra já sincroniza).
+        if (d.cobrancaLigada && d.assinatura) {
+          await sincronizarAssinatura(chamarApi);
+          if (vivo) await carregar();
+        }
       } catch (e) {
-        if (vivo) setErro(mensagemDoErro(e));
+        // Falha só na sincronização de fundo não troca a tela por erro.
+        if (vivo && !carregou) setErro(mensagemDoErro(e));
       }
     })();
     return () => {
       vivo = false;
     };
-  }, [carregar, tentativa]);
+  }, [carregar, chamarApi, tentativa]);
+
+  // Rola até "Seus grupos" (botão do modal de comemoração).
+  function irParaGrupos() {
+    setCelebracao(null);
+    setTimeout(
+      () => scrollRef.current?.scrollTo({ y: Math.max(0, gruposY.current - 12), animated: true }),
+      250,
+    );
+  }
 
   // Preço vem da loja (offering do RevenueCat). Sem chave/SDK, sem botão de compra.
   // Com a cobrança desligada no site, nem consulta (o Pro está "Em breve").
@@ -101,6 +145,12 @@ export default function Assinatura() {
   async function atualizar() {
     setAtualizando(true);
     try {
+      // Com a cobrança ligada, o puxar também pede pro site reconsultar o
+      // RevenueCat: é o que o aviso "Compra feita... puxe a tela" promete, e sem
+      // isso o Pro só apareceria quando o webhook chegasse. Best-effort.
+      if (cobrancaLigada) {
+        await sincronizarAssinatura(chamarApi).catch(() => undefined);
+      }
       await carregar();
       setErro(null);
     } catch (e) {
@@ -110,14 +160,14 @@ export default function Assinatura() {
     }
   }
 
-  // Depois de comprar/restaurar: o site reconsulta o RevenueCat.
-  async function sincronizarEAtualizar(): Promise<boolean> {
+  // Depois de comprar/restaurar: o site reconsulta o RevenueCat. Devolve a tela
+  // atualizada (null se o site não conseguiu confirmar).
+  async function sincronizarEAtualizar(): Promise<TelaAssinatura | null> {
     try {
       await sincronizarAssinatura(chamarApi);
-      await carregar();
-      return true;
+      return await carregar();
     } catch {
-      return false;
+      return null;
     }
   }
 
@@ -127,17 +177,23 @@ export default function Assinatura() {
     try {
       const r = await comprarPro(pacote);
       if (r === "cancelou") return;
-      const ok = await sincronizarEAtualizar();
-      avisar(
-        ok ? "Você agora é Pro" : "Compra feita",
-        ok
-          ? "Agora escolha o grupo que você quer patrocinar, aqui embaixo."
-          : "A loja confirmou a compra, mas o We Racha ainda não atualizou. Puxe a tela pra baixo em alguns segundos.",
-        { eyebrow: "Assinatura", Icone: Crown },
-      );
+      const d = await sincronizarEAtualizar();
+      if (d?.assinatura?.pro) {
+        setCelebracao({ tipo: "assinou" });
+      } else {
+        avisar(
+          "Compra feita!",
+          "A loja já confirmou.\n\nSó falta o We Racha atualizar. Puxe a tela pra baixo daqui a pouco.",
+          { eyebrow: "Assinatura", Icone: Crown },
+        );
+      }
     } catch (e) {
-      avisar("Não deu pra assinar", mensagemDoErro(e), {
+      setErroModal({
         eyebrow: "Assinatura",
+        titulo: "Ops, a assinatura não passou",
+        texto: `${mensagemDaLoja(e) ?? mensagemDoErro(e)}\n\nNada foi cobrado.`,
+        Icone: Crown,
+        tentarDeNovo: () => void assinar(),
       });
     } finally {
       setComprando(false);
@@ -145,32 +201,98 @@ export default function Assinatura() {
   }
 
   async function restaurar() {
-    setComprando(true);
+    setRestaurando(true);
     try {
       await restaurarCompras();
-      await sincronizarEAtualizar();
-      avisar(
-        "Compras restauradas",
-        "Se você já tinha o Pro nesta conta da loja, ele está de volta.",
-        {
-          eyebrow: "Assinatura",
-        },
-      );
+      const d = await sincronizarEAtualizar();
+      if (!d) {
+        setErroModal({
+          eyebrow: "Restaurar compras",
+          titulo: "Não deu pra conferir agora",
+          texto: "A loja respondeu, mas o We Racha não conseguiu confirmar. Tente de novo em instantes.",
+          tentarDeNovo: () => void restaurar(),
+        });
+      } else if (d.assinatura?.pro) {
+        setCelebracao({ tipo: "restaurou" });
+      } else {
+        avisar(
+          "Nenhuma assinatura ativa",
+          "Não achamos um Pro valendo nesta conta da loja.\n\nSe você assinou com outra conta Google ou Apple, entre com ela no celular e tente de novo.",
+          { eyebrow: "Restaurar compras", Icone: RotateCcw },
+        );
+      }
     } catch (e) {
-      avisar("Não deu pra restaurar", mensagemDoErro(e), {
-        eyebrow: "Assinatura",
+      setErroModal({
+        eyebrow: "Restaurar compras",
+        titulo: "Não deu pra restaurar",
+        texto: mensagemDaLoja(e) ?? mensagemDoErro(e),
+        tentarDeNovo: () => void restaurar(),
       });
     } finally {
-      setComprando(false);
+      setRestaurando(false);
+    }
+  }
+
+  // Só em dev (__DEV__): no lugar do "Restaurar compras", zera tudo pra testar a
+  // compra do zero. O build da loja mantém o Restaurar (exigido pela Apple).
+  function pedirZerar() {
+    confirmar({
+      eyebrow: "Só no teste",
+      titulo: "Zerar todas as assinaturas?",
+      descricao: (
+        <View style={styles.confirmaLista}>
+          <ItemConfirma Icone={Crown} texto="Todo mundo volta pro Free" />
+          <ItemConfirma Icone={HeartHandshake} texto="Todos os patrocínios somem" />
+          <ItemConfirma Icone={RotateCcw} texto="Compras da Test Store apagadas no RevenueCat" />
+        </View>
+      ),
+      confirmarLabel: "Zerar",
+      destrutivo: true,
+      Icone: RotateCcw,
+      onConfirmar: () => void zerar(),
+    });
+  }
+
+  async function zerar() {
+    setRestaurando(true);
+    try {
+      await zerarAssinaturasDeTeste(chamarApi);
+      setPacote(null);
+      await carregar();
+      if (compraDisponivel()) {
+        buscarPacotePro().then(setPacote).catch(() => undefined);
+      }
+      avisar("Tudo zerado", "Pode assinar de novo do zero.", {
+        eyebrow: "Só no teste",
+        Icone: RotateCcw,
+      });
+    } catch (e) {
+      avisar("Não deu pra zerar", mensagemDoErro(e), {
+        eyebrow: "Só no teste",
+        Icone: RotateCcw,
+      });
+    } finally {
+      setRestaurando(false);
     }
   }
 
   function pedirPatrocinio(grupo: GrupoNaAssinatura) {
     if (!dados) return;
+    const livres = dados.vagas.max - dados.vagas.usadas;
     confirmar({
       eyebrow: "Patrocinar grupo",
       titulo: `Patrocinar ${grupo.nome}?`,
-      descricao: `O grupo vira Pro na hora e os gols passam a ir pra nuvem a partir da próxima gravação. Ele ocupa 1 das suas ${dados.vagas.max} vagas e não dá pra desfazer depois.`,
+      descricao: (
+        <View style={styles.confirmaLista}>
+          <ItemConfirma Icone={Zap} texto="Vira Pro na hora" />
+          <ItemConfirma Icone={Cloud} texto="Gols na nuvem a partir da próxima gravação" />
+          <ItemConfirma
+            Icone={HeartHandshake}
+            texto={`Usa 1 das suas ${livres} ${livres === 1 ? "vaga livre" : "vagas livres"}`}
+          />
+          <ItemConfirma Icone={Lock} texto="Não dá pra desfazer depois" alerta />
+        </View>
+      ),
       confirmarLabel: "Patrocinar",
       Icone: HeartHandshake,
       onConfirmar: () => void patrocinar(grupo),
@@ -182,17 +304,14 @@ export default function Assinatura() {
     try {
       await patrocinarGrupo(chamarApi, grupo.id);
       await carregar();
-      avisar(
-        `${grupo.nome} agora é Pro`,
-        "A galera do grupo foi avisada. No próximo racha, os gols vão pra nuvem.",
-        {
-          eyebrow: "Patrocínio",
-          Icone: HeartHandshake,
-        },
-      );
+      setCelebracao({ tipo: "patrocinou", grupo: grupo.nome });
     } catch (e) {
-      avisar("Não deu pra patrocinar", mensagemDoErro(e), {
+      setErroModal({
         eyebrow: "Patrocínio",
+        titulo: `Não deu pra patrocinar o ${grupo.nome}`,
+        texto: mensagemDoErro(e),
+        Icone: HeartHandshake,
+        tentarDeNovo: () => void patrocinar(grupo),
       });
     } finally {
       setPatrocinando(null);
@@ -234,6 +353,7 @@ export default function Assinatura() {
     <SafeAreaView style={styles.tela} edges={["top", "left", "right"]}>
       <Navbar voltar="Painel" />
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={[
           styles.scroll,
           { paddingBottom: 40 + insets.bottom },
@@ -258,6 +378,12 @@ export default function Assinatura() {
         {/* Igual a /minha-assinatura do site: sem assinatura, "Seu plano" (Free)
             recolhido em cima, com Expandir; embaixo o Pro aberto. */}
         {!souPro && <CardFree plano={planoFree} />}
+
+        {/* Entre o Free e o Pro: os grupos dele que já têm patrocinador (outra
+            pessoa ou cortesia). Simples, sem destaque. */}
+        {!souPro && dados.cobrancaLigada && (
+          <GruposJaPatrocinados grupos={dados.grupos} meuId={meuId} />
+        )}
 
         <View style={[styles.plano, styles.planoPro]}>
           <View style={styles.linhaTitulo}>
@@ -289,21 +415,38 @@ export default function Assinatura() {
                     ? `Renova sozinho em ${a.proAte ? dataCurta(a.proAte) : "-"}.`
                     : `Renovação cancelada. O Pro vale até ${a.proAte ? dataCurta(a.proAte) : "-"}.`}
               </Text>
-              <Text style={styles.vagas}>
-                Você patrocina {dados.vagas.usadas} de {dados.vagas.max} grupos.
-              </Text>
-              {a.urlGerenciar && (
-                <Pressable
-                  onPress={() => abrirNoNavegador(a.urlGerenciar!)}
-                  style={styles.linkLinha}
-                >
-                  <Text style={styles.link}>Gerenciar assinatura na loja</Text>
-                  <ExternalLink size={12} color={cores.teal} />
-                </Pressable>
-              )}
+              {/* Barra de vagas: um tracinho por vaga, laranja = usada. Igual ao site. */}
+              <View style={styles.vagasLinha}>
+                <Text style={styles.vagas}>Você patrocina</Text>
+                <Text style={styles.vagas}>
+                  {dados.vagas.usadas} de {dados.vagas.max} grupos
+                </Text>
+              </View>
+              <View style={styles.vagasBarra}>
+                {Array.from({ length: dados.vagas.max }, (_, i) => (
+                  <View
+                    key={i}
+                    style={[
+                      styles.vagaTraco,
+                      i < dados.vagas.usadas && styles.vagaTracoUsada,
+                    ]}
+                  />
+                ))}
+              </View>
+              {/* Cancelar é sempre na loja (Play/Apple não deixam cancelar dentro
+                  do app). Sem o link do RevenueCat, cai na página de assinaturas
+                  da loja onde comprou. */}
+              <Pressable
+                onPress={() => abrirNoNavegador(urlGerenciar(a))}
+                style={styles.linkLinha}
+              >
+                <Text style={styles.link}>Cancelar ou gerenciar na loja</Text>
+                <ExternalLink size={12} color={cores.teal} />
+              </Pressable>
             </View>
           ) : podeComprar ? (
             <View style={styles.compra}>
+              <AvisoSemPatrocinador grupos={dados.grupos} />
               <BotaoLaranja
                 titulo={
                   pacote
@@ -349,25 +492,45 @@ export default function Assinatura() {
           ) : null}
           {dados.cobrancaLigada && compraDisponivel() && (
             <Pressable
-              onPress={() => void restaurar()}
-              disabled={comprando}
+              onPress={() => (__DEV__ ? pedirZerar() : void restaurar())}
+              disabled={comprando || restaurando}
               style={styles.restaurar}
             >
-              <Text style={styles.link}>Restaurar compras</Text>
+              {restaurando ? (
+                <View style={styles.linkLinha}>
+                  <ActivityIndicator size="small" color={cores.teal} />
+                  <Text style={styles.link}>
+                    {__DEV__ ? "Zerando..." : "Procurando sua assinatura..."}
+                  </Text>
+                </View>
+              ) : (
+                <Text style={[styles.link, __DEV__ && { color: cores.erroTexto }]}>
+                  {__DEV__ ? "Zerar assinaturas (teste)" : "Restaurar compras"}
+                </Text>
+              )}
             </Pressable>
           )}
         </View>
 
+
         {/* Grupos só pra quem assina: sem assinatura não dá pra fazer nada com eles. */}
         {souPro && (
           <>
-            <Eyebrow>Seus grupos</Eyebrow>
-            {dados.grupos.length === 0 && (
+            <View onLayout={(e) => (gruposY.current = e.nativeEvent.layout.y)}>
+              <Eyebrow>Seus grupos</Eyebrow>
+            </View>
+            {dados.grupos.length === 0 ? (
               <Text style={styles.notaTexto}>
                 Você ainda não está em nenhum grupo.
               </Text>
+            ) : (
+              <Text style={styles.explicaGrupos}>
+                {dados.vagas.usadas < dados.vagas.max
+                  ? `Você escolhe até ${dados.vagas.max} grupos pra patrocinar. Toque em Patrocinar e o grupo vira Pro na hora: os gols do próximo racha vão pra nuvem, pra galera toda assistir.`
+                  : `Suas ${dados.vagas.max} vagas já estão em uso. Os grupos que você patrocina ficam no topo.`}
+              </Text>
             )}
-            {dados.grupos.map((g) => (
+            {ordenarGrupos(dados.grupos).map((g) => (
               <LinhaGrupo
                 key={g.id}
                 grupo={g}
@@ -381,7 +544,192 @@ export default function Assinatura() {
           </>
         )}
       </ScrollView>
+
+      <ModalCelebracao
+        aberto={celebracao !== null}
+        {...textosDaCelebracao(celebracao, dados?.vagas.max ?? 5)}
+        onBotao={
+          celebracao?.tipo === "patrocinou" ? () => setCelebracao(null) : irParaGrupos
+        }
+        onFechar={() => setCelebracao(null)}
+      />
+
+      <ModalErro
+        aberto={erroModal !== null}
+        eyebrow={erroModal?.eyebrow ?? ""}
+        titulo={erroModal?.titulo ?? ""}
+        texto={erroModal?.texto ?? ""}
+        Icone={erroModal?.Icone}
+        onTentarDeNovo={
+          erroModal?.tentarDeNovo
+            ? () => {
+                const refazer = erroModal.tentarDeNovo!;
+                setErroModal(null);
+                // Espera o modal sair antes de abrir a loja/rodar de novo.
+                setTimeout(refazer, 300);
+              }
+            : undefined
+        }
+        onFechar={() => setErroModal(null)}
+      />
     </SafeAreaView>
+  );
+}
+
+type ErroModal = {
+  eyebrow: string;
+  titulo: string;
+  texto: string;
+  Icone?: LucideIcon;
+  tentarDeNovo?: () => void;
+};
+
+// Pro primeiro: os que eu patrocino, depois os Pro de outra pessoa/cortesia,
+// depois os sem Pro; grupo do qual saí (vaga ainda ocupada) no fim. Estável
+// dentro de cada faixa (mantém a ordem por nome do servidor).
+function ordenarGrupos(grupos: GrupoNaAssinatura[]): GrupoNaAssinatura[] {
+  const faixa = (g: GrupoNaAssinatura) =>
+    !g.souMembro ? 3 : g.pro.pro && g.patrocinadoPorMim ? 0 : g.pro.pro ? 1 : 2;
+  return [...grupos].sort((a, b) => faixa(a) - faixa(b));
+}
+
+type Celebracao =
+  | { tipo: "assinou" }
+  | { tipo: "restaurou" }
+  | { tipo: "patrocinou"; grupo: string };
+
+function textosDaCelebracao(c: Celebracao | null, maxVagas: number) {
+  if (c?.tipo === "patrocinou") {
+    return {
+      eyebrow: "Patrocínio",
+      titulo: `${c.grupo} é Pro!`,
+      subtitulo: "Valeu por fortalecer a galera.",
+      Icone: HeartHandshake,
+      emojis: ["🎉", "⚽", "☁️", "🙌"],
+      passos: [
+        { Icone: Users, texto: "O grupo todo já foi avisado" },
+        { Icone: Cloud, texto: "No próximo racha, os gols vão pra nuvem" },
+      ],
+      botaoLabel: "Bora!",
+    };
+  }
+  if (c?.tipo === "restaurou") {
+    return {
+      eyebrow: "Restaurar compras",
+      titulo: "Seu Pro voltou!",
+      subtitulo: "Tudo certo com a sua assinatura.",
+      passos: [{ Icone: HeartHandshake, texto: "Confira os grupos que você patrocina" }],
+      botaoLabel: "Ver meus grupos",
+    };
+  }
+  return {
+    eyebrow: "Assinatura",
+    titulo: "Parabéns, você é Pro!",
+    subtitulo: "Agora é só escolher quem ganha os replays.",
+    passos: [
+      { Icone: HeartHandshake, texto: `Escolha até ${maxVagas} grupos pra patrocinar` },
+      { Icone: Cloud, texto: "Os gols vão pra nuvem" },
+      { Icone: Users, texto: "A galera toda assiste e comenta" },
+    ],
+    botaoLabel: "Escolher meus grupos",
+  };
+}
+
+function ItemConfirma({
+  Icone,
+  texto,
+  alerta,
+}: {
+  Icone: LucideIcon;
+  texto: string;
+  alerta?: boolean;
+}) {
+  return (
+    <View style={styles.confirmaItem}>
+      <Icone size={16} color={cores.orange} />
+      <Text
+        style={[styles.confirmaTexto, alerta && { color: cores.orange, fontWeight: "600" }]}
+      >
+        {texto}
+      </Text>
+    </View>
+  );
+}
+
+// Página de assinaturas da loja onde a pessoa comprou. Prefere o managementURL
+// do RevenueCat; sem ele (ex.: Test Store), usa a loja da compra e, se não der
+// pra saber, a do aparelho.
+function urlGerenciar(a: AssinaturaDoJogador): string {
+  if (a.urlGerenciar) return a.urlGerenciar;
+  const apple =
+    a.loja === "APP_STORE" ||
+    (a.loja !== "PLAY_STORE" && Platform.OS === "ios");
+  return apple
+    ? "https://apps.apple.com/account/subscriptions"
+    : "https://play.google.com/store/account/subscriptions?package=com.weracha.jogador";
+}
+
+// Pra quem não assina, quando algum grupo dele já é Pro por outra pessoa (ou
+// cortesia), a informação vem em dois cards:
+// - GruposJaPatrocinados, entre o Free e o Pro: simples, cinza, só quem paga.
+// - AvisoSemPatrocinador, dentro do card do Pro, logo acima do botão de assinar:
+//   os grupos dele que ainda não têm patrocinador.
+
+function separarGrupos(grupos: GrupoNaAssinatura[]) {
+  const meus = grupos.filter((g) => g.souMembro);
+  return { pro: meus.filter((g) => g.pro.pro), semPro: meus.filter((g) => !g.pro.pro) };
+}
+
+function GruposJaPatrocinados({
+  grupos,
+  meuId,
+}: {
+  grupos: GrupoNaAssinatura[];
+  meuId?: string;
+}) {
+  const { pro } = separarGrupos(grupos);
+  if (pro.length === 0) return null;
+  return (
+    <View style={styles.jaPatrocinados}>
+      <View style={styles.proDeOutrosTitulo}>
+        <HeartHandshake size={15} color={cores.slate400} />
+        <Text style={styles.jaPatrocinadosTitulo}>
+          {pro.length === 1 ? "Já tem patrocinador" : "Já têm patrocinador"}
+        </Text>
+      </View>
+      {pro.map((g) => (
+        <View key={g.id} style={styles.jaPatrocinadosLinha}>
+          <Text style={[styles.grupoNome, styles.flex]} numberOfLines={1}>
+            {g.nome}
+          </Text>
+          <Text style={styles.grupoDetalhe} numberOfLines={1}>
+            {textoDoPatrocinio(g.pro, meuId)}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+// Linha logo acima do botão laranja de assinar: quais grupos dele ainda não têm
+// patrocinador (os nomes, quando são vários). Sem caixa: faz parte da compra.
+function AvisoSemPatrocinador({ grupos }: { grupos: GrupoNaAssinatura[] }) {
+  const { semPro } = separarGrupos(grupos);
+  if (semPro.length === 0) return null;
+  const um = semPro.length === 1;
+  return (
+    <View style={styles.avisoSemPatro}>
+      <Text style={styles.avisoSemPatroTitulo}>
+        {um
+          ? `O ${semPro[0].nome} ainda não tem patrocinador`
+          : `${semPro.length} rachas seus ainda não têm patrocinador`}
+      </Text>
+      {!um && (
+        <Text style={styles.avisoSemPatroNomes} numberOfLines={2}>
+          {semPro.map((g) => g.nome).join(" · ")}
+        </Text>
+      )}
+    </View>
   );
 }
 
@@ -457,9 +805,14 @@ function LinhaGrupo({
   onPatrocinar: () => void;
 }) {
   let detalhe: string | null = null;
+  let frase: string | null = null;
+  const ehPro = grupo.pro.pro && grupo.souMembro;
   if (!grupo.souMembro && grupo.pro.ate) {
     detalhe = `${grupo.excluido ? "Grupo excluído" : "Você saiu"}. A vaga fica ocupada até ${dataCurta(grupo.pro.ate)}.`;
   } else if (cobrancaLigada && grupo.pro.pro) {
+    frase = grupo.patrocinadoPorMim
+      ? "Agora os gols de vocês vão pra nuvem. A galera toda assiste, comenta e baixa os replays."
+      : "Os gols desse grupo já vão pra nuvem pra galera toda assistir.";
     detalhe =
       textoDoPatrocinio(grupo.pro, meuId) +
       (grupo.pro.ate ? `, Pro até ${dataCurta(grupo.pro.ate)}` : "");
@@ -467,14 +820,17 @@ function LinhaGrupo({
     detalhe = "Sem Pro: os gols ficam só no celular do We Racha Cam.";
   }
   return (
-    <View style={styles.grupo}>
+    <View style={[styles.grupo, ehPro && styles.grupoPro]}>
       <View style={styles.flex}>
         <Text style={styles.grupoNome} numberOfLines={1}>
           {grupo.nome}
         </Text>
-        <SeloPro pro={grupo.pro} meuId={meuId} style={styles.seloGrupo} semFree />
+        {frase && <Text style={styles.grupoFrase}>{frase}</Text>}
         {detalhe && <Text style={styles.grupoDetalhe}>{detalhe}</Text>}
       </View>
+      {grupo.pro.pro && (
+        <SeloPro pro={grupo.pro} meuId={meuId} style={styles.seloGrupo} semFree />
+      )}
       {podePatrocinar && !grupo.pro.pro && grupo.souMembro && (
         <Pressable
           onPress={onPatrocinar}
@@ -560,6 +916,20 @@ const styles = StyleSheet.create({
   situacao: { marginTop: 8, gap: 6 },
   situacaoTexto: { color: cores.slate300, fontSize: 13 },
   vagas: { color: cores.branco, fontSize: 14, fontWeight: "600" },
+  vagasLinha: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "baseline",
+    marginTop: 6,
+  },
+  vagasBarra: { flexDirection: "row", gap: 4, marginBottom: 4 },
+  vagaTraco: {
+    flex: 1,
+    height: 6,
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.1)",
+  },
+  vagaTracoUsada: { backgroundColor: cores.orange },
   compra: { marginTop: 10, gap: 10 },
   emBreveSelo: {
     color: cores.orange,
@@ -598,7 +968,15 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   grupoNome: { color: cores.branco, fontSize: 14, fontWeight: "600" },
-  seloGrupo: { marginTop: 4 },
+  seloGrupo: { alignSelf: "flex-start" },
+  grupoPro: {
+    borderColor: cores.orange,
+    borderWidth: 1.5,
+    backgroundColor: "rgba(242,140,30,0.08)",
+    alignItems: "flex-start",
+  },
+  grupoFrase: { color: cores.branco, fontSize: 13, lineHeight: 19, marginTop: 6 },
+  explicaGrupos: { color: cores.slate400, fontSize: 13, lineHeight: 19, marginTop: -4 },
   grupoDetalhe: { color: cores.slate400, fontSize: 12, marginTop: 4 },
   botaoPatrocinar: {
     backgroundColor: cores.orange,
@@ -609,4 +987,21 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   botaoPatrocinarTexto: { color: cores.dark, fontSize: 13, fontWeight: "700" },
+  confirmaLista: { gap: 10, marginTop: 4 },
+  confirmaItem: { flexDirection: "row", alignItems: "center", gap: 10 },
+  confirmaTexto: { color: cores.slate300, fontSize: 14, flex: 1 },
+  proDeOutrosTitulo: { flexDirection: "row", alignItems: "center", gap: 8 },
+  jaPatrocinados: {
+    borderWidth: 1,
+    borderColor: "rgba(31,179,163,0.5)",
+    backgroundColor: "rgba(255,255,255,0.02)",
+    borderRadius: raio.card,
+    padding: 14,
+    gap: 8,
+  },
+  jaPatrocinadosTitulo: { color: cores.slate300, fontSize: 13, fontWeight: "600" },
+  jaPatrocinadosLinha: { flexDirection: "row", alignItems: "center", gap: 10 },
+  avisoSemPatro: { gap: 4, alignItems: "center" },
+  avisoSemPatroTitulo: { color: cores.branco, fontSize: 14, fontWeight: "600", textAlign: "center" },
+  avisoSemPatroNomes: { color: cores.slate400, fontSize: 12, lineHeight: 17, textAlign: "center" },
 });

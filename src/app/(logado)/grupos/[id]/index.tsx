@@ -647,6 +647,11 @@ export default function TelaGrupo() {
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.pillsLinha}
           >
+            {/* Selo PRO primeiro, antes do esporte (desde 2026-11-28, igual ao site);
+                o FREE vai por último. Toque explica. */}
+            {dados?.pro?.pro && (
+              <SeloPro pro={dados.pro} meuId={meuId} style={{ alignSelf: "center" }} />
+            )}
             <PilulaEsporte esporte={grupo.esporte} clicavel />
             {grupo.quadraId ? (
               <Pressable style={styles.pill} onPress={() => setAba("quadra")}>
@@ -658,8 +663,9 @@ export default function TelaGrupo() {
               <Clock size={12} color={cores.branco} />
               <Text style={styles.pillTexto}>Horários</Text>
             </Pressable>
-            {/* Selo PRO/FREE à direita das pílulas (igual ao site); toque explica. */}
-            <SeloPro pro={dados?.pro} meuId={meuId} style={{ alignSelf: "center" }} />
+            {dados?.pro && !dados.pro.pro && (
+              <SeloPro pro={dados.pro} meuId={meuId} style={{ alignSelf: "center" }} />
+            )}
           </ScrollView>
         </View>
 

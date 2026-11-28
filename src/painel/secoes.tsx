@@ -21,6 +21,7 @@ import {
   Check,
   ChevronRight,
   Clock,
+  Crown,
   Flame,
   Goal,
   MapPin,
@@ -703,7 +704,17 @@ function CardGrupo({ grupo, bloqueado }: { grupo: GrupoPainel; bloqueado: boolea
               {grupo.nome}
             </Text>
           </View>
-          <SeloPapel papel={grupo.papel} />
+          <View style={styles.selosGrupo}>
+            {/* Selo PRO do grupo (patrocínio ou cortesia). Contorno laranja pra não
+                confundir com o ADMIN, que é laranja cheio. Espelha o painel do site. */}
+            {grupo.pro && (
+              <View style={styles.seloPro}>
+                <Crown size={10} color={cores.orange} />
+                <Text style={styles.seloProTexto}>PRO</Text>
+              </View>
+            )}
+            <SeloPapel papel={grupo.papel} />
+          </View>
         </View>
         <Text style={styles.cardGrupoSub}>
           {grupo.esporte} · {grupo.tipo === "RECORRENTE" ? "Semanal" : "Avulso"}
@@ -739,7 +750,7 @@ function CardGrupo({ grupo, bloqueado }: { grupo: GrupoPainel; bloqueado: boolea
             </>
           ) : (
             <>
-              <TriangleAlert size={16} color={cores.ambar} />
+              <TriangleAlert size={16} color={cores.orange} />
               <Text style={styles.atencaoTexto}>
                 {grupo.situacao === "AGUARDANDO_RENOVACAO"
                   ? "Aguardando renovação"
@@ -806,13 +817,13 @@ export function SeusGrupos({
                 <View
                   style={[
                     styles.abaContador,
-                    valor === "aguardando" && { backgroundColor: cores.ambarFundo },
+                    valor === "aguardando" && { backgroundColor: "rgba(242,140,30,0.12)" },
                   ]}
                 >
                   <Text
                     style={[
                       styles.abaContadorTexto,
-                      valor === "aguardando" && { color: cores.ambar },
+                      valor === "aguardando" && { color: cores.orange },
                     ]}
                   >
                     {total}
@@ -886,6 +897,19 @@ const CARD = {
 } as const;
 
 const styles = StyleSheet.create({
+  selosGrupo: { flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 0 },
+  seloPro: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+    height: 16,
+    paddingHorizontal: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: "rgba(242,140,30,0.6)",
+    backgroundColor: "rgba(242,140,30,0.1)",
+  },
+  seloProTexto: { color: cores.orange, fontSize: 9, fontWeight: "600", letterSpacing: 0.3 },
   flex1: { flex: 1, minWidth: 0 },
   encolhe: { flexShrink: 1, minWidth: 0 },
   margemTopo: { marginTop: 6 },
@@ -1139,7 +1163,7 @@ const styles = StyleSheet.create({
     backgroundColor: cores.cardFundo,
     padding: 14,
   },
-  cardGrupoAtencao: { borderLeftColor: cores.ambar },
+  cardGrupoAtencao: { borderLeftColor: cores.orange },
   cardGrupoTopo: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   cardGrupoNome: { fontSize: 16, fontWeight: "600", color: cores.branco, flexShrink: 1 },
   cardGrupoSub: { fontSize: 14, color: cores.slate400 },
@@ -1165,5 +1189,5 @@ const styles = StyleSheet.create({
     color: cores.teal,
     textTransform: "uppercase",
   },
-  atencaoTexto: { fontSize: 14, fontWeight: "600", color: cores.ambar },
+  atencaoTexto: { fontSize: 14, fontWeight: "600", color: cores.orange },
 });

@@ -19,7 +19,8 @@ import type { LucideIcon } from "@/ui/Icone";
 type Confirmacao = {
   eyebrow: string;
   titulo: string;
-  descricao: string;
+  // Texto, ou conteúdo próprio (ex.: lista com ícones no patrocínio).
+  descricao: ReactNode;
   confirmarLabel?: string;
   destrutivo?: boolean;
   Icone?: LucideIcon;
