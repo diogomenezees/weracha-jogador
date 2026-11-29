@@ -83,6 +83,7 @@ export default function Assinatura() {
   const [atualizando, setAtualizando] = useState(false);
   const [comprando, setComprando] = useState(false);
   const [restaurando, setRestaurando] = useState(false);
+  const [zerando, setZerando] = useState(false);
   const [patrocinando, setPatrocinando] = useState<string | null>(null);
 
   const [celebracao, setCelebracao] = useState<Celebracao | null>(null);
@@ -142,13 +143,17 @@ export default function Assinatura() {
       .catch((e) => console.warn("[assinatura] sem offering:", e));
   }, [cobrancaLigada]);
 
+  const comprouAgora = useRef(false);
+
   async function atualizar() {
     setAtualizando(true);
     try {
       // Com a cobrança ligada, o puxar também pede pro site reconsultar o
       // RevenueCat: é o que o aviso "Compra feita... puxe a tela" promete, e sem
-      // isso o Pro só apareceria quando o webhook chegasse. Best-effort.
-      if (cobrancaLigada) {
+      // isso o Pro só apareceria quando o webhook chegasse. Best-effort. Só pra
+      // quem já assinou alguma vez ou acabou de comprar nesta tela (consultar o
+      // RevenueCat cria o cliente lá; quem nunca comprou não tem o que atualizar).
+      if (cobrancaLigada && (dados?.assinatura || comprouAgora.current)) {
         await sincronizarAssinatura(chamarApi).catch(() => undefined);
       }
       await carregar();
@@ -181,6 +186,9 @@ export default function Assinatura() {
       if (d?.assinatura?.pro) {
         setCelebracao({ tipo: "assinou" });
       } else {
+        // A loja confirmou mas o site ainda não: o puxar pra atualizar precisa
+        // sincronizar mesmo sem linha em `assinaturas`.
+        comprouAgora.current = true;
         avisar(
           "Compra feita!",
           "A loja já confirmou.\n\nSó falta o We Racha atualizar. Puxe a tela pra baixo daqui a pouco.",
@@ -255,6 +263,7 @@ export default function Assinatura() {
 
   async function zerar() {
     setRestaurando(true);
+    setZerando(true);
     try {
       await zerarAssinaturasDeTeste(chamarApi);
       setPacote(null);
@@ -273,6 +282,7 @@ export default function Assinatura() {
       });
     } finally {
       setRestaurando(false);
+      setZerando(false);
     }
   }
 
@@ -490,25 +500,37 @@ export default function Assinatura() {
               </View>
             </View>
           ) : null}
+          {/* "Restaurar compras" sempre (exigido pela Apple). Em dev, também o
+              "Zerar assinaturas (teste)" embaixo, pra testar a compra do zero; os
+              dois funcionam no Expo Go (Test Store). */}
           {dados.cobrancaLigada && compraDisponivel() && (
-            <Pressable
-              onPress={() => (__DEV__ ? pedirZerar() : void restaurar())}
-              disabled={comprando || restaurando}
-              style={styles.restaurar}
-            >
+            <View style={styles.restaurarBloco}>
               {restaurando ? (
                 <View style={styles.linkLinha}>
                   <ActivityIndicator size="small" color={cores.teal} />
                   <Text style={styles.link}>
-                    {__DEV__ ? "Zerando..." : "Procurando sua assinatura..."}
+                    {zerando ? "Zerando..." : "Procurando sua assinatura..."}
                   </Text>
                 </View>
               ) : (
-                <Text style={[styles.link, __DEV__ && { color: cores.erroTexto }]}>
-                  {__DEV__ ? "Zerar assinaturas (teste)" : "Restaurar compras"}
-                </Text>
+                <>
+                  <Pressable
+                    onPress={() => void restaurar()}
+                    disabled={comprando}
+                    style={styles.restaurar}
+                  >
+                    <Text style={styles.link}>Restaurar compras</Text>
+                  </Pressable>
+                  {__DEV__ && (
+                    <Pressable onPress={pedirZerar} disabled={comprando} style={styles.restaurar}>
+                      <Text style={[styles.link, { color: cores.erroTexto }]}>
+                        Zerar assinaturas (teste)
+                      </Text>
+                    </Pressable>
+                  )}
+                </>
               )}
-            </Pressable>
+            </View>
           )}
         </View>
 
@@ -960,6 +982,7 @@ const styles = StyleSheet.create({
   linkLinha: { flexDirection: "row", alignItems: "center", gap: 6 },
   link: { color: cores.teal, fontSize: 12 },
   restaurar: { alignSelf: "center", paddingVertical: 8 },
+  restaurarBloco: { alignItems: "center" },
   notaTexto: { color: cores.slate400, fontSize: 12, flex: 1 },
   grupo: {
     flexDirection: "row",

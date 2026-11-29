@@ -9,7 +9,7 @@ import {
 } from "react-native";
 import { Text } from "@/ui/Texto";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 
 import { buscarStatusExclusao } from "@/api/conta";
 import { buscarFavoritos } from "@/api/favoritos";
@@ -204,6 +204,22 @@ export default function Replays() {
       .then((r) => setSemPro(r.semPro ?? r.mostrarBannerGeral))
       .catch(() => setSemPro(false));
   }, [chamarApi, buscarPagina, aplicarPrimeiraPagina]);
+
+  // Voltar pra tela (ex.: depois de assinar ou patrocinar) atualiza só o banner
+  // do Pro: recarregar a lista perderia a paginação e a posição da rolagem. O
+  // primeiro foco é pulado (a carga inicial já busca).
+  const primeiroFoco = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      if (primeiroFoco.current) {
+        primeiroFoco.current = false;
+        return;
+      }
+      buscarResumoPro(chamarApi)
+        .then((r) => setSemPro(r.semPro ?? r.mostrarBannerGeral))
+        .catch(() => {});
+    }, [chamarApi])
+  );
 
   useEffect(() => {
     let vivo = true;

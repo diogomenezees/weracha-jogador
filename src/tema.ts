@@ -66,8 +66,9 @@ export const cores = {
   superficieMedia: "rgba(255, 255, 255, 0.07)",
   ambarFundo: "rgba(251, 191, 36, 0.08)",
   ambarBorda: "rgba(251, 191, 36, 0.3)",
-  laranjaFundo: "rgba(242, 140, 30, 0.08)",
-  laranjaBorda: "rgba(242, 140, 30, 0.35)",
+  // Alinhados ao padrão do site (bg-brand-orange/10, border-brand-orange/30) em 2026-11-28.
+  laranjaFundo: "rgba(242, 140, 30, 0.1)",
+  laranjaBorda: "rgba(242, 140, 30, 0.3)",
   // Laranja dos destaques da tela do grupo, com os MESMOS valores do site
   // (2026-11-28, o usuário preferiu os do site):
   // - card em destaque dos Atalhos ("Meu score"/"Avaliar") = CLASSE_CARD_DESTAQUE

@@ -6,6 +6,7 @@ import { Text } from "@/ui/Texto";
 import { AvatarJogador } from "@/ui/AvatarJogador";
 import {
   ChevronRight,
+  HeartHandshake,
   MessageCircle,
   SlidersHorizontal,
   UserPlus,
@@ -115,6 +116,16 @@ function montarLinha(a: AtividadeGrupo, noGrupo: boolean): Linha | null {
         icone: UserPlus,
         extra: null,
         destino: `/grupos/${a.grupoId}/jogadores`,
+      };
+    case "PATROCINIO":
+      return {
+        titulo: "Grupo Pro",
+        texto: `${nomeDeExibicao(a.autor)} patrocinou o grupo. Os gols vão pra nuvem.`,
+        avatar: a.autor,
+        icone: HeartHandshake,
+        extra: null,
+        // Na tela do grupo já é o destino.
+        destino: noGrupo ? null : `/grupos/${a.grupoId}`,
       };
     default:
       // Tipo que o site passou a mandar depois desta versão do app.

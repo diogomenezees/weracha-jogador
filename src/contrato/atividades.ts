@@ -63,6 +63,12 @@ export type AtividadeGrupo = BaseAtividade &
         autor: JogadorEmPartida;
         voltou: boolean;
       }
+    | {
+        // Alguém patrocinou o grupo (virou Pro). Desde 2026-11-28; app antigo
+        // ignora o tipo. Ver docs/especificacao/20-assinatura-pro.md.
+        tipo: "PATROCINIO";
+        autor: JogadorEmPartida;
+      }
   );
 
 // Resposta de GET /api/v1/grupos/{grupoId}/atividades?pagina= (10 por página).

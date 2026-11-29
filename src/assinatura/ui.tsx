@@ -90,7 +90,7 @@ export function SeloPro({
       accessibilityRole="button"
       accessibilityLabel={`Grupo Pro. ${texto}`}
       hitSlop={8}
-      style={[styles.selo, grande && styles.seloGrande, style]}
+      style={[styles.selo, grande ? styles.seloGrande : styles.seloPequeno, style]}
     >
       <Crown size={grande ? 14 : 12} color={cores.dark} />
       <Text style={[styles.seloTexto, grande && styles.seloGrandeTexto]}>Pro</Text>
@@ -151,6 +151,9 @@ const styles = StyleSheet.create({
   // Texto escuro sobre o laranja, igual aos botões laranja (rodapé etc.).
   seloTexto: { color: cores.dark, fontSize: 12, fontWeight: "700" },
   // Mesmas medidas do botão "Patrocinar" (botaoPatrocinar em (logado)/assinatura.tsx).
+  // Pílula pequena no laranja-claro: do lado das pílulas teal e com texto escuro,
+  // o laranja da marca parecia mais escuro que o dos botões grandes (2026-11-28).
+  seloPequeno: { backgroundColor: cores.orangeClaro },
   seloGrande: {
     borderRadius: raio.campo,
     paddingHorizontal: 12,

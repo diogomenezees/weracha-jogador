@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Animated, Pressable, StyleSheet, Switch, View } from "react-native";
 import { Text } from "@/ui/Texto";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 
 import { buscarStatusExclusao, cancelarExclusao } from "@/api/conta";
 import { listarMeusGrupos } from "@/api/grupos";
@@ -103,6 +103,22 @@ export default function Perfil() {
       vivo = false;
     };
   }, [chamarApi, recarregarPerfil, preencher, tentativa]);
+
+  // Voltar pro Perfil (ex.: depois de assinar ou patrocinar) atualiza só o card
+  // da Assinatura: a tela é um formulário, recarregar o resto apagaria edições.
+  // O primeiro foco é pulado (o effect acima já busca).
+  const primeiroFoco = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      if (primeiroFoco.current) {
+        primeiroFoco.current = false;
+        return;
+      }
+      buscarResumoPro(chamarApi)
+        .then(setResumoPro)
+        .catch(() => {});
+    }, [chamarApi])
+  );
 
   if (!jogador) {
     return (
