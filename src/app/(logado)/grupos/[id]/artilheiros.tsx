@@ -13,6 +13,7 @@ import { TelaArtilheiros } from "@/artilheiros/TelaArtilheiros";
 import { Goal, Share2, Users } from "@/ui/Icone";
 import { Navbar } from "@/ui/Navbar";
 import { TituloTela } from "@/ui/TituloTela";
+import { SeloProDoGrupo } from "@/assinatura/SeloProDoGrupo";
 import { usePuxarParaAtualizar } from "@/ui/usePuxarParaAtualizar";
 import { TelaCarregando, TelaErro } from "@/painel/ui";
 import { useSessao } from "@/sessao/contexto";
@@ -121,7 +122,9 @@ export default function ArtilheirosDoGrupo() {
       <ScrollView contentContainerStyle={[styles.scroll, { flexGrow: 1, paddingBottom: 40 + insets.bottom }]} showsVerticalScrollIndicator={false} refreshControl={puxar}>
         <View style={styles.cabecalho}>
           <View style={styles.tituloLinha}>
-            <TituloTela Icone={Goal}>Artilheiros</TituloTela>
+            <TituloTela Icone={Goal} aoLado={<SeloProDoGrupo grupoId={id} />}>
+              Artilheiros
+            </TituloTela>
             {mostrarCompartilhar && (
               <Pressable
                 accessibilityLabel="Compartilhar artilheiros"

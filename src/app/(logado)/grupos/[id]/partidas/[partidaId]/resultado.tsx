@@ -89,6 +89,7 @@ import {
   partidaEncerrada,
   PRAZO_EDICAO_GOLS_HORAS,
 } from "@/partidas";
+import { PRODUCAO_URL } from "@/config/links";
 import { useSessao } from "@/sessao/contexto";
 import { useCorrecaoDeGols } from "@/partida/CorrecaoDeGols";
 import { cores, raio } from "@/tema";
@@ -103,7 +104,6 @@ import type {
   PodeComentar,
   Quadra,
 } from "@/contrato/tipos";
-import { SeloPro } from "@/assinatura/ui";
 
 type Aba = "TIMES" | "ARTILHEIROS" | "HISTORICO" | "LANCES";
 
@@ -339,13 +339,16 @@ export default function TelaResultado() {
   async function compartilhar() {
     if (!grupo || !partida) return;
     const d = new Date(partida.data);
+    // Link da partida no site de produção (desde 2026-11-30; antes ia só o texto). Mesmo
+    // formato do compartilhar do site (resultado/page.tsx).
+    const link = `${PRODUCAO_URL}/grupos/${grupo.id}/partidas/${partida.id}/resultado`;
     const msg = encerrada
-      ? `Saiu o resultado do racha do grupo ${grupo.nome}.\n` +
-        `${formatarDiaSemanaData(d)} às ${formatarHora(d)}.\n` +
-        `Veja os times e os gols no WeRacha.`
-      : `Saiu a separação dos times do racha do grupo ${grupo.nome}.\n` +
-        `${formatarDiaSemanaData(d)} às ${formatarHora(d)}.\n` +
-        `Veja quem tá no seu time no WeRacha.`;
+      ? `Saiu o resultado do racha do grupo *${grupo.nome}*!\n` +
+        `📅 ${formatarDiaSemanaData(d)} às ${formatarHora(d)}\n\n` +
+        `Dá pra ver os times, os gols e os melhores lances no link:\n${link}`
+      : `Saiu a separação dos times do racha do grupo *${grupo.nome}*!\n` +
+        `📅 ${formatarDiaSemanaData(d)} às ${formatarHora(d)}\n\n` +
+        `Veja quem tá no seu time no link:\n${link}`;
     try {
       await Share.share({ message: msg });
     } catch {
@@ -503,6 +506,9 @@ export default function TelaResultado() {
           Icone={encerrada ? Trophy : Users}
           grupoNome={g.nome}
           descricao={p.descricao}
+          // Selo PRO/FREE ao lado do título (desde 2026-11-30; antes ficava nas pílulas).
+          pro={estadoPro}
+          meuId={sessao.fase === "logado" ? sessao.jogador.id : undefined}
           direita={
             <Pressable hitSlop={8} onPress={() => setMenuMais(true)}>
               <EllipsisVertical size={20} color={cores.slate300} />
@@ -515,15 +521,6 @@ export default function TelaResultado() {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.bridges}
         >
-          {/* Selo PRO primeiro, antes do esporte (desde 2026-11-28, igual ao site);
-              o FREE vai por último. */}
-          {estadoPro?.pro && (
-            <SeloPro
-              pro={estadoPro}
-              meuId={sessao.fase === "logado" ? sessao.jogador.id : undefined}
-              style={{ alignSelf: "center" }}
-            />
-          )}
           <PilulaEsporte esporte={g.esporte} clicavel />
           {g.quadraId ? (
             <Pressable style={[styles.esportePill, styles.quadraPill]} onPress={() => setModalQuadra(true)}>
@@ -553,13 +550,6 @@ export default function TelaResultado() {
                 Limite: {montado.limiteCheckins} jogadores
               </Text>
             </View>
-          )}
-          {estadoPro && !estadoPro.pro && (
-            <SeloPro
-              pro={estadoPro}
-              meuId={sessao.fase === "logado" ? sessao.jogador.id : undefined}
-              style={{ alignSelf: "center" }}
-            />
           )}
         </ScrollView>
         {/* Só no resultado de partida finalizada e com mais de uma pra navegar.

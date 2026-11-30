@@ -14,6 +14,7 @@ import {
   ThumbsUp,
   Trophy,
   UserPlus,
+  Video,
   type LucideIcon,
 } from "@/ui/Icone";
 import { cores } from "@/tema";
@@ -62,6 +63,7 @@ export function FuncoesDoGrupo({
   souAdmin,
   semResultado = false,
   scorePadrao = false,
+  onGravarGols,
 }: {
   // Votação da avaliação aberta pra mim (24h depois da partida): card laranja
   // "Avaliar" em primeiro, direto pra votação. Fora da janela, undefined.
@@ -79,6 +81,9 @@ export function FuncoesDoGrupo({
   // laranja, no lugar do antigo alerta "Seu score nesse grupo ainda está no padrão"
   // do topo da tela (removido 2026-11-20). Travado não destaca.
   scorePadrao?: boolean;
+  // "Gravar gols": abre o "Grave os gols do racha" (ModalComoGravar). Só vem com a
+  // chave "Cobrança do Pro" do /admin ligada (`divulgarCam`).
+  onGravarGols?: () => void;
 }) {
   const ir = (rota: Href) => () => router.push(rota);
   const noCheckin = momentoMeuScore === "checkin";
@@ -156,6 +161,9 @@ export function FuncoesDoGrupo({
     Icone: UserPlus,
     onPress: onConvidar,
   };
+  const cardGravarGols: Funcao[] = onGravarGols
+    ? [{ titulo: "Gravar gols", subtitulo: "Com o We Racha Cam", Icone: Video, onPress: onGravarGols }]
+    : [];
   // Só admin: horário do check-in, limite de jogadores e jogadores por time.
   const cardConfiguracoes: Funcao[] = souAdmin
     ? [
@@ -174,6 +182,7 @@ export function FuncoesDoGrupo({
         cardMeuScore,
         cardConvidar,
         ...cardPartida,
+        ...cardGravarGols,
         cardEnquetes,
         cardArtilheiros,
         cardIndicadores,
@@ -188,6 +197,7 @@ export function FuncoesDoGrupo({
         cardIndicadores,
         cardEnquetes,
         cardResenha,
+        ...cardGravarGols,
         ...cardPartida,
         ...(emDestaque ? [] : [cardMeuScore]),
         cardConvidar,

@@ -7,6 +7,8 @@ import { router } from "expo-router";
 import { AvatarJogador } from "@/ui/AvatarJogador";
 import { ChevronLeft, Eye, EyeOff, Lock, Shield, Star, Users, type LucideIcon } from "@/ui/Icone";
 import { Navbar } from "@/ui/Navbar";
+import { SeloPro } from "@/assinatura/ui";
+import type { EstadoProGrupo } from "@/contrato/tipos";
 import { cores, FONTE_BOTAO_RODAPE, raio } from "@/tema";
 
 // Peças compartilhadas pelas 4 telas do ciclo da partida (check-in, configurar,
@@ -53,7 +55,12 @@ export function Cabecalho({
   aoLadoDoGrupo,
   descricao,
   direita,
+  pro,
+  meuId,
 }: {
+  /** Plano do grupo: selo PRO/FREE ao lado do título (desde 2026-11-30). */
+  pro?: EstadoProGrupo | null;
+  meuId?: string;
   titulo: string;
   Icone?: LucideIcon;
   grupoNome: string;
@@ -74,6 +81,7 @@ export function Cabecalho({
         <View style={styles.tituloComIcone}>
           {Icone ? <Icone size={20} color={cores.branco} /> : null}
           <Text style={styles.h1}>{titulo}</Text>
+          <SeloPro pro={pro} meuId={meuId} style={styles.seloTitulo} compacto />
         </View>
         {aoLadoDoGrupo ? (
           <View style={styles.subLinha}>
@@ -427,6 +435,7 @@ const styles = StyleSheet.create({
   // scroll) que desalinharia o título do resto do conteúdo.
   cabecalho: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
   tituloComIcone: { flexDirection: "row", alignItems: "center", gap: 8 },
+  seloTitulo: { alignSelf: "center", flexShrink: 0 },
   h1: { fontSize: 24, lineHeight: 26, fontWeight: "700", color: cores.branco },
   subLinha: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 2 },
   sub: { flexShrink: 1, fontSize: 13, color: cores.slate400 },

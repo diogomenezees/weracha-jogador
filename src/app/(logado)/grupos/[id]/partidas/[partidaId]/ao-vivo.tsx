@@ -66,6 +66,7 @@ import type {
   CategoriaLance,
   EstadoAoVivoCompleto,
   GolComVideos,
+  EstadoProGrupo,
   Grupo,
   JogadorEmPartida,
   PartidaResumo,
@@ -81,6 +82,8 @@ export default function TelaAoVivo() {
   const meuId = sessao.fase === "logado" ? sessao.jogador.id : null;
 
   const [grupo, setGrupo] = useState<Grupo | null | undefined>(undefined);
+  // Selo do plano (PRO/FREE) ao lado do título, desde 2026-11-30.
+  const [estadoPro, setEstadoPro] = useState<EstadoProGrupo | null>(null);
   const [partida, setPartida] = useState<PartidaResumo | null | undefined>(undefined);
   const [presentes, setPresentes] = useState<JogadorEmPartida[]>([]);
   const [posicaoNome, setPosicaoNome] = useState<Map<string, string>>(new Map());
@@ -133,6 +136,7 @@ export default function TelaAoVivo() {
         const dados = await buscarDadosDoGrupo(chamarApi, id);
         if (!vivo) return;
         const g = dados.grupo ?? null;
+        setEstadoPro(dados.pro ?? null);
         const p = g ? buscarPartida(g, partidaId) ?? null : null;
         setGrupo(g);
         setPartida(p);
@@ -423,6 +427,8 @@ export default function TelaAoVivo() {
         refreshControl={puxar}
       >
         <Cabecalho
+          pro={estadoPro}
+          meuId={meuId ?? undefined}
           titulo="Ao vivo"
           Icone={Radio}
           grupoNome={g.nome}

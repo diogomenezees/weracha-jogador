@@ -22,6 +22,8 @@ type Confirmacao = {
   // Texto, ou conteúdo próprio (ex.: lista com ícones no patrocínio).
   descricao: ReactNode;
   confirmarLabel?: string;
+  // Rótulo do botão de fechar (padrão "Cancelar").
+  cancelarLabel?: string;
   destrutivo?: boolean;
   Icone?: LucideIcon;
   onConfirmar: () => void;
@@ -66,6 +68,7 @@ export function DialogosProvider({ children }: { children: ReactNode }) {
         titulo={conf?.titulo ?? ""}
         descricao={conf?.descricao ?? ""}
         confirmarLabel={conf?.confirmarLabel}
+        cancelarLabel={conf?.cancelarLabel}
         destrutivo={conf?.destrutivo}
         onConfirmar={() => {
           const c = conf;

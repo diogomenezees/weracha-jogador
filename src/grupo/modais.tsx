@@ -162,6 +162,7 @@ export function ModalTexto({
   erro,
   destrutivo = false,
   multiline = true,
+  maxLength,
   onSalvar,
   onFechar,
 }: {
@@ -178,6 +179,7 @@ export function ModalTexto({
   erro?: string | null;
   destrutivo?: boolean;
   multiline?: boolean;
+  maxLength?: number;
   onSalvar: () => void;
   onFechar: () => void;
 }) {
@@ -196,6 +198,7 @@ export function ModalTexto({
         placeholderTextColor={cores.slate500}
         multiline={multiline}
         style={[styles.textarea, !multiline && styles.textinput]}
+        maxLength={maxLength}
         editable={!ocupado}
       />
       {erro ? <Text style={styles.erro}>{erro}</Text> : null}

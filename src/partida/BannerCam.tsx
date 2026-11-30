@@ -1,32 +1,41 @@
-import { Linking, Pressable, StyleSheet, View } from "react-native";
+import { useState } from "react";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
 
+import { ModalComoGravar } from "@/cam/ModalComoGravar";
 import { Text } from "@/ui/Texto";
-import { Download, Video } from "@/ui/Icone";
-import { CAM_PLAY_STORE_URL } from "@/partida/lances";
+import { ChevronRight, Video } from "@/ui/Icone";
 import { cores, raio } from "@/tema";
 
-// Convite pra baixar o We Racha Cam nas telas "Ao vivo" e "Times sorteados" (depois
-// de confirmados), quando nenhuma câmera está gravando (Free e Pro). Quem decide se
-// aparece é o site (`mostrarBannerCam`, chave do /admin). Espelho de
+// Convite pro We Racha Cam nas telas "Ao vivo" e "Times sorteados" (depois de
+// confirmados), quando nenhuma câmera está gravando (Free e Pro). Quem decide se
+// aparece é o site (`mostrarBannerCam`, chave "Cobrança do Pro" do
+// /admin). Tocar abre o "Grave os gols do racha" (ModalComoGravar), que explica que
+// é outro app num celular separado e tem o botão da loja (Android) ou da página do
+// site (iPhone, sem citar outra plataforma: regra da App Store). Espelho de
 // components/banner-cam.tsx do site.
 export function BannerCam() {
+  const [aberto, setAberto] = useState(false);
   return (
-    <Pressable
-      style={({ pressed }) => [styles.banner, pressed && styles.pressionado]}
-      onPress={() => void Linking.openURL(CAM_PLAY_STORE_URL).catch(() => {})}
-      accessibilityRole="link"
-      accessibilityLabel="Baixar o We Racha Cam na Google Play"
-    >
-      <Video size={20} color={cores.orange} />
-      <View style={styles.textos}>
-        <Text style={styles.titulo}>Grave os gols do racha</Text>
-        <Text style={styles.texto}>
-          Baixe o We Racha Cam num celular Android, deixe no tripé e cada gol marcado vira
-          replay.
-        </Text>
-      </View>
-      <Download size={16} color={cores.slate500} />
-    </Pressable>
+    <>
+      <Pressable
+        style={({ pressed }) => [styles.banner, pressed && styles.pressionado]}
+        onPress={() => setAberto(true)}
+        accessibilityRole="button"
+        accessibilityLabel="Como gravar os gols com o We Racha Cam"
+      >
+        <Video size={20} color={cores.orange} />
+        <View style={styles.textos}>
+          <Text style={styles.titulo}>Grave os gols do racha</Text>
+          <Text style={styles.texto}>
+            {Platform.OS === "ios"
+              ? "Um celular no tripé com o We Racha Cam e cada gol marcado vira replay. Um por grupo basta."
+              : "Um celular Android no tripé com o We Racha Cam e cada gol marcado vira replay. Pode ser um antigo."}
+          </Text>
+        </View>
+        <ChevronRight size={16} color={cores.slate500} />
+      </Pressable>
+      <ModalComoGravar aberto={aberto} onFechar={() => setAberto(false)} />
+    </>
   );
 }
 

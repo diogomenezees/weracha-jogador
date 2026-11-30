@@ -51,6 +51,7 @@ import { cores, raio } from "@/tema";
 import type {
   CorGrupo,
   DadosDeApoioDaPartida,
+  EstadoProGrupo,
   Grupo,
   JogadorEmPartida,
   ModoSorteio,
@@ -93,6 +94,8 @@ export default function TelaConfigurar() {
   const { chamarApi } = useSessao();
 
   const [grupo, setGrupo] = useState<Grupo | null | undefined>(undefined);
+  // Selo do plano (PRO/FREE) ao lado do título, desde 2026-11-30.
+  const [estadoPro, setEstadoPro] = useState<EstadoProGrupo | null>(null);
   const [partida, setPartida] = useState<PartidaResumo | null | undefined>(undefined);
   const [semAcesso, setSemAcesso] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -120,6 +123,7 @@ export default function TelaConfigurar() {
   const carregar = useCallback(async () => {
     const dados = await buscarDadosDoGrupo(chamarApi, id);
     const g = dados.grupo ?? null;
+    setEstadoPro(dados.pro ?? null);
     setGrupo(g);
     if (g && g.meuPapel !== "ADMIN") {
       setSemAcesso(true);
@@ -329,7 +333,13 @@ export default function TelaConfigurar() {
         showsVerticalScrollIndicator={false}
         refreshControl={puxar}
       >
-        <Cabecalho titulo="Configurar partida" Icone={Settings} grupoNome={g.nome} descricao={p.descricao} />
+        <Cabecalho
+          titulo="Configurar partida"
+          Icone={Settings}
+          grupoNome={g.nome}
+          descricao={p.descricao}
+          pro={estadoPro}
+        />
         <SegOrdenacao
           opcoes={[
             { chave: "SCORE", rotulo: "Score", Icone: Star },

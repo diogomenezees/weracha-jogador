@@ -181,3 +181,26 @@ export function formatarContagemRegressiva(dataPartida: Date, agora: Date = new 
   }
   return `Faltam ${partes.join(" e ")}`;
 }
+
+// Lista numerada dos confirmados pro texto de compartilhar da Lista de presença
+// (desde 2026-11-30), na ordem de chegada (hora do check-in, quem confirmou primeiro
+// é o 1), não na ordenação escolhida na tela. Apelido entre parênteses só quando
+// existe e é diferente do nome:
+//   1. João Silva (Joãozinho)
+//   2. Pedro
+// Espelha listaDeConfirmadosParaCompartilhar do site (weracha-site/lib/partidas.ts).
+export function listaDeConfirmadosParaCompartilhar(
+  checkins: { jogadorId: string; checkinEm: string }[],
+  jogadorPorId: Map<string, { nome: string; apelido: string | null }>
+): string {
+  return [...checkins]
+    .sort((a, b) => new Date(a.checkinEm).getTime() - new Date(b.checkinEm).getTime())
+    .map((c) => jogadorPorId.get(c.jogadorId))
+    .filter((j): j is { nome: string; apelido: string | null } => !!j)
+    .map((j, i) => {
+      const apelido = j.apelido?.trim();
+      const extra = apelido && apelido !== j.nome.trim() ? ` (${apelido})` : "";
+      return `${i + 1}. ${j.nome}${extra}`;
+    })
+    .join("\n");
+}

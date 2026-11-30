@@ -12,6 +12,7 @@ import { ModalEnquete } from "@/enquetes/ModalEnquete";
 import { BarChart3, Users } from "@/ui/Icone";
 import { Navbar } from "@/ui/Navbar";
 import { TituloTela } from "@/ui/TituloTela";
+import { SeloProDoGrupo } from "@/assinatura/SeloProDoGrupo";
 import { usePuxarParaAtualizar } from "@/ui/usePuxarParaAtualizar";
 import { BotaoLaranja, TelaCarregando, TelaErro } from "@/painel/ui";
 import { useSessao } from "@/sessao/contexto";
@@ -107,7 +108,9 @@ export default function EnquetesDoGrupoTela() {
         refreshControl={puxar}
       >
         <View style={styles.cabecalho}>
-          <TituloTela Icone={BarChart3}>Enquetes</TituloTela>
+          <TituloTela Icone={BarChart3} aoLado={<SeloProDoGrupo grupoId={id} />}>
+            Enquetes
+          </TituloTela>
           <View style={styles.subLinha}>
             <Users size={12} color={cores.slate400} />
             <Text style={styles.sub} numberOfLines={1}>

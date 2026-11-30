@@ -11,6 +11,7 @@ import { Activity, Users } from "@/ui/Icone";
 import { EstadoVazio } from "@/ui/SemGrupo";
 import { Navbar } from "@/ui/Navbar";
 import { TituloTela } from "@/ui/TituloTela";
+import { SeloProDoGrupo } from "@/assinatura/SeloProDoGrupo";
 import { TelaCarregando, TelaErro } from "@/painel/ui";
 import { useSessao } from "@/sessao/contexto";
 import { cores } from "@/tema";
@@ -114,7 +115,9 @@ export default function IndicadoresDoGrupo() {
         }
       >
         <View style={styles.cabecalho}>
-          <TituloTela Icone={Activity}>Indicadores</TituloTela>
+          <TituloTela Icone={Activity} aoLado={<SeloProDoGrupo grupoId={id} />}>
+            Indicadores
+          </TituloTela>
           <View style={styles.subLinha}>
             <Users size={12} color={cores.slate400} />
             <Text style={styles.sub} numberOfLines={1}>

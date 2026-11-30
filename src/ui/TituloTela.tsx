@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { Text } from "@/ui/Texto";
@@ -6,11 +7,21 @@ import { cores } from "@/tema";
 
 // Título de tela no padrão do site: `<h1 class="flex items-center gap-2">` com um
 // ícone lucide à esquerda (ex.: BarChart3 em Enquetes, Goal em Artilheiros).
-export function TituloTela({ Icone, children }: { Icone?: LucideIcon; children: string }) {
+// `aoLado`: algo colado à direita do título (ex.: SeloProDoGrupo, desde 2026-11-30).
+export function TituloTela({
+  Icone,
+  children,
+  aoLado,
+}: {
+  Icone?: LucideIcon;
+  children: string;
+  aoLado?: ReactNode;
+}) {
   return (
     <View style={styles.linha}>
       {Icone ? <Icone size={20} color={cores.branco} /> : null}
       <Text style={styles.h1}>{children}</Text>
+      {aoLado}
     </View>
   );
 }

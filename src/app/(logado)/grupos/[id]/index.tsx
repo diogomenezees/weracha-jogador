@@ -101,6 +101,8 @@ import type { AtividadeGrupo } from "@/contrato/atividades";
 import { buscarAtividadesDoGrupo } from "@/api/atividades";
 import { ListaAtividades } from "@/atividades/ListaAtividades";
 import { SeloPro } from "@/assinatura/ui";
+import { NOME_GRUPO_MAX } from "@/grupo/nomeGrupo";
+import { ModalComoGravar } from "@/cam/ModalComoGravar";
 
 type Aba = "detalhe" | "convidar" | "quadra" | "horarios" | "adicionar" | null;
 
@@ -123,6 +125,7 @@ export default function TelaGrupo() {
 
   const [dados, setDados] = useState<DadosDaTelaGrupo | undefined>(undefined);
   const [meuScoreAberto, setMeuScoreAberto] = useState(false);
+  const [comoGravarAberto, setComoGravarAberto] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [contaPendente, setContaPendente] = useState(false);
   const [tentativa, setTentativa] = useState(0);
@@ -631,6 +634,10 @@ export default function TelaGrupo() {
                 <Text style={styles.h1} numberOfLines={2}>
                   {grupo.nome}
                 </Text>
+                {/* Selo do plano (PRO ou FREE) à direita do nome, desde 2026-11-30 (com o
+                    nome limitado a 22 caracteres cabe na linha); antes ficava na linha
+                    das pílulas. Igual ao site. */}
+                <SeloPro pro={dados.pro} meuId={meuId} style={styles.seloNome} compacto />
               </View>
               <Pressable hitSlop={10} onPress={abrirMenuGrupo}>
                 <EllipsisVertical size={22} color={cores.slate400} />
@@ -647,11 +654,7 @@ export default function TelaGrupo() {
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.pillsLinha}
           >
-            {/* Selo PRO primeiro, antes do esporte (desde 2026-11-28, igual ao site);
-                o FREE vai por último. Toque explica. */}
-            {dados?.pro?.pro && (
-              <SeloPro pro={dados.pro} meuId={meuId} style={{ alignSelf: "center" }} />
-            )}
+            {/* O selo PRO/FREE saiu daqui em 2026-11-30: foi pra direita do nome. */}
             <PilulaEsporte esporte={grupo.esporte} clicavel />
             {grupo.quadraId ? (
               <Pressable style={styles.pill} onPress={() => setAba("quadra")}>
@@ -663,9 +666,6 @@ export default function TelaGrupo() {
               <Clock size={12} color={cores.branco} />
               <Text style={styles.pillTexto}>Horários</Text>
             </Pressable>
-            {dados?.pro && !dados.pro.pro && (
-              <SeloPro pro={dados.pro} meuId={meuId} style={{ alignSelf: "center" }} />
-            )}
           </ScrollView>
         </View>
 
@@ -705,7 +705,9 @@ export default function TelaGrupo() {
           // conta): atalhos na ordem de quem está começando. Igual ao site.
           scorePadrao={grupo.meuScoreOrigem === "PADRAO"}
           semResultado={!dados.idsComResultado.some((pid) => !idsAguardando.has(pid))}
+          onGravarGols={dados.divulgarCam ? () => setComoGravarAberto(true) : undefined}
         />
+        <ModalComoGravar aberto={comoGravarAberto} onFechar={() => setComoGravarAberto(false)} />
 
         {/* Título sempre visível: sem partida pela frente, o alerta laranja fica
             logo abaixo dele pra chamar atenção. */}
@@ -1093,6 +1095,8 @@ export default function TelaGrupo() {
         valor={textoEdit}
         onChangeValor={setTextoEdit}
         multiline={false}
+        // Quem já tinha nome maior que o limite mantém o dele (só não cresce).
+        maxLength={Math.max(NOME_GRUPO_MAX, grupo.nome.length)}
         ocupado={salvandoEdit}
         erro={erroEdit}
         onSalvar={() => void salvarEdicao()}
@@ -1783,7 +1787,9 @@ const styles = StyleSheet.create({
   tituloDescBloco: { gap: 4 },
   cabecalho: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
   tituloLinha: { flex: 1, flexDirection: "row", alignItems: "center", gap: 6 },
-  h1: { flex: 1, fontSize: 24, fontWeight: "700", color: cores.branco },
+  // flexShrink (não flex: 1) pra o selo PRO/FREE ficar colado no fim do nome.
+  h1: { flexShrink: 1, fontSize: 24, fontWeight: "700", color: cores.branco },
+  seloNome: { alignSelf: "center", flexShrink: 0 },
   descricao: { fontSize: 14, lineHeight: 20, color: cores.slate400 },
   descricaoContainer: { position: "relative" },
   descricaoMedidor: { position: "absolute", left: 0, right: 0, opacity: 0 },

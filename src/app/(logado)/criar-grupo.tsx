@@ -16,6 +16,7 @@ import { SeletorData, SeletorDiaSemana, SeletorDuracao, SeletorHora } from "@/gr
 import { useSessao } from "@/sessao/contexto";
 import { cores, raio } from "@/tema";
 import type { EsporteOpcao, TipoGrupo } from "@/contrato/tipos";
+import { NOME_GRUPO_MAX } from "@/grupo/nomeGrupo";
 
 type LinhaHorario = { diaSemana: number; horaInicio: string; duracaoMin: number };
 type LinhaAvulsa = { data: string; horaInicio: string; duracaoMin: number };
@@ -173,6 +174,7 @@ export default function CriarGrupo() {
               setNome(v);
               limparErroDo("nome");
             }}
+            maxLength={NOME_GRUPO_MAX}
             placeholder="Futebol da segunda"
             placeholderTextColor={cores.slate500}
             style={[styles.input, erroCampo?.campo === "nome" && styles.inputErro]}

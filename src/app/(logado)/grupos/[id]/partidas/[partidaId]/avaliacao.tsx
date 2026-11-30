@@ -4,6 +4,8 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { avaliar, buscarAvaliacao } from "@/api/avaliacoes";
+import { buscarPlanoDoGrupo } from "@/api/grupos";
+import type { EstadoProGrupo } from "@/contrato/tipos";
 import type { AvaliadoDaPartida, EstadoAvaliacao } from "@/contrato/avaliacoes";
 import { mensagemDoErro } from "@/mensagens-erro";
 import { TelaCarregando, TelaErro } from "@/painel/ui";
@@ -76,6 +78,20 @@ export default function TelaAvaliacao() {
   const [erroVoto, setErroVoto] = useState<string | null>(null);
   const [trocando, setTrocando] = useState(false);
   const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Selo do plano (PRO/FREE) ao lado do título, desde 2026-11-30. A avaliação não
+  // traz o plano, então vem de GET /grupos/{id}/plano, à parte: falha só não mostra.
+  const [estadoPro, setEstadoPro] = useState<EstadoProGrupo | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    buscarPlanoDoGrupo(chamarApi, id)
+      .then((d) => {
+        if (vivo) setEstadoPro(d.pro);
+      })
+      .catch(() => {});
+    return () => {
+      vivo = false;
+    };
+  }, [chamarApi, id]);
 
   useEffect(() => {
     let vivo = true;
@@ -197,7 +213,12 @@ export default function TelaAvaliacao() {
     return (
       <TelaPartida voltar="Resultado" onVoltar={irProResultado}>
         <View style={styles.topoFim}>
-          <Cabecalho titulo="Nota da galera" Icone={ThumbsUp} grupoNome={estado.grupoNome ?? ""} />
+          <Cabecalho
+          titulo="Nota da galera"
+          Icone={ThumbsUp}
+          grupoNome={estado.grupoNome ?? ""}
+          pro={estadoPro}
+        />
         </View>
         <View style={styles.centro}>
           {fim ? (
@@ -258,7 +279,12 @@ export default function TelaAvaliacao() {
     <TelaPartida voltar="Resultado" onVoltar={irProResultado}>
       <View style={[styles.corpo, { paddingBottom: 24 + insets.bottom }]}>
         {/* Mesmo cabeçalho das outras telas da partida (título + grupo embaixo). */}
-        <Cabecalho titulo="Nota da galera" Icone={ThumbsUp} grupoNome={estado.grupoNome ?? ""} />
+        <Cabecalho
+          titulo="Nota da galera"
+          Icone={ThumbsUp}
+          grupoNome={estado.grupoNome ?? ""}
+          pro={estadoPro}
+        />
         <View style={styles.progressoLinha}>
           <View style={styles.progressoTrilho}>
             <View

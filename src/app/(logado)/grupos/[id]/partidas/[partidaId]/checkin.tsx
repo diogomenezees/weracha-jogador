@@ -68,6 +68,7 @@ import {
 import {
   formatarDiaSemanaData,
   formatarHora,
+  listaDeConfirmadosParaCompartilhar,
   scoreCongelado,
   textoHorasAntes,
 } from "@/partidas";
@@ -77,6 +78,7 @@ import { ScrollTeclado } from "@/ui/ScrollTeclado";
 import { usePuxarParaAtualizar } from "@/ui/usePuxarParaAtualizar";
 import type {
   DadosDeApoioDaPartida,
+  EstadoProGrupo,
   Grupo,
   JogadorEmPartida,
   PartidaResumo,
@@ -92,6 +94,8 @@ export default function TelaCheckin() {
   const meuId = estado.fase === "logado" ? estado.jogador.id : "";
 
   const [grupo, setGrupo] = useState<Grupo | null | undefined>(undefined);
+  // Selo do plano (PRO/FREE) ao lado do título, desde 2026-11-30.
+  const [estadoPro, setEstadoPro] = useState<EstadoProGrupo | null>(null);
   const [partida, setPartida] = useState<PartidaResumo | null | undefined>(undefined);
   const [apoio, setApoio] = useState<DadosDeApoioDaPartida | null>(null);
   const [resultado, setResultado] = useState<ResultadoSalvo | undefined>(undefined);
@@ -147,6 +151,7 @@ export default function TelaCheckin() {
         const dados = await buscarDadosDoGrupo(chamarApi, id);
         if (!vivo) return;
         const g = dados.grupo ?? null;
+        setEstadoPro(dados.pro ?? null);
         setGrupo(g);
         const p = g ? buscarPartida(g, partidaId) ?? null : null;
         setPartida(p);
@@ -166,6 +171,7 @@ export default function TelaCheckin() {
   const puxar = usePuxarParaAtualizar(async () => {
     const dados = await buscarDadosDoGrupo(chamarApi, id);
     const g = dados.grupo ?? null;
+    setEstadoPro(dados.pro ?? null);
     const p = g ? buscarPartida(g, partidaId) ?? null : null;
     setGrupo(g);
     setPartida(p);
@@ -471,9 +477,16 @@ export default function TelaCheckin() {
     } catch {
       // mantém o link direto do check-in
     }
+    // Quem já confirmou, numerado na ordem de chegada (desde 2026-11-30, igual ao site).
+    const checkins = apoio?.checkins ?? [];
+    const lista = listaDeConfirmadosParaCompartilhar(checkins, jogadorPorId);
+    const blocoConfirmados = lista
+      ? `✅ Confirmados (${checkins.length}${limite != null ? `/${limite}` : ""}):\n${lista}\n\n`
+      : "";
     const texto =
       `Faz seu check-in pro racha do grupo *${grupoAtual.nome}*!\n` +
       `📅 ${formatarDiaSemanaData(data)} às ${formatarHora(data)}\n\n` +
+      blocoConfirmados +
       `Confirma presença direto no link:\n${link}`;
     try {
       await Share.share({ message: texto });
@@ -490,6 +503,8 @@ export default function TelaCheckin() {
         refreshControl={puxar}
       >
         <Cabecalho
+          pro={estadoPro}
+          meuId={meuId}
           titulo="Lista de presença"
           Icone={UserCheck}
           grupoNome={grupoAtual.nome}

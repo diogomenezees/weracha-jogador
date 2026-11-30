@@ -703,16 +703,23 @@ function CardGrupo({ grupo, bloqueado }: { grupo: GrupoPainel; bloqueado: boolea
             <Text style={styles.cardGrupoNome} numberOfLines={1}>
               {grupo.nome}
             </Text>
-          </View>
-          <View style={styles.selosGrupo}>
-            {/* Selo PRO do grupo (patrocínio ou cortesia). Contorno laranja pra não
-                confundir com o ADMIN, que é laranja cheio. Espelha o painel do site. */}
-            {grupo.pro && (
+            {/* Selo do plano logo à direita do nome (desde 2026-11-30; antes ficava
+                no canto direito, junto do papel). PRO com contorno laranja pra não
+                confundir com o ADMIN, que é laranja cheio; FREE em cinza. Espelha o
+                painel do site. */}
+            {grupo.pro ? (
               <View style={styles.seloPro}>
                 <Crown size={10} color={cores.orange} />
                 <Text style={styles.seloProTexto}>PRO</Text>
               </View>
+            ) : (
+              <View style={[styles.seloPro, styles.seloFree]}>
+                <Crown size={10} color={cores.zinc500} />
+                <Text style={[styles.seloProTexto, styles.seloFreeTexto]}>FREE</Text>
+              </View>
             )}
+          </View>
+          <View style={styles.selosGrupo}>
             <SeloPapel papel={grupo.papel} />
           </View>
         </View>
@@ -908,7 +915,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(242,140,30,0.6)",
     backgroundColor: "rgba(242,140,30,0.1)",
+    // Nome longo (grupo antigo acima do limite) encolhe com reticências; o selo não.
+    flexShrink: 0,
   },
+  seloFree: { borderColor: "rgba(113,113,122,0.5)", backgroundColor: "rgba(113,113,122,0.15)" },
+  seloFreeTexto: { color: cores.zinc500 },
   seloProTexto: { color: cores.orange, fontSize: 9, fontWeight: "600", letterSpacing: 0.3 },
   flex1: { flex: 1, minWidth: 0 },
   encolhe: { flexShrink: 1, minWidth: 0 },

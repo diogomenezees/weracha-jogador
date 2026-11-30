@@ -17,6 +17,7 @@ import { Crown, Hourglass, MessageCircle, RefreshCw, Users } from "@/ui/Icone";
 import { MESES_COMUNICADOS } from "@/contrato/expiracaoReplays";
 import { Navbar } from "@/ui/Navbar";
 import { TituloTela } from "@/ui/TituloTela";
+import { SeloProDoGrupo } from "@/assinatura/SeloProDoGrupo";
 import { useCarregarNoFim } from "@/ui/useCarregarNoFim";
 import { TelaCarregando, TelaErro } from "@/painel/ui";
 import { useSessao } from "@/sessao/contexto";
@@ -292,7 +293,7 @@ export default function ResenhaDoGrupo() {
             <View style={styles.topo}>
               <View style={styles.tituloLinha}>
                 <View style={styles.tituloComSelo}>
-                  <TituloTela>Resenha</TituloTela>
+                  <TituloTela aoLado={<SeloProDoGrupo grupoId={id} />}>Resenha</TituloTela>
                 </View>
                 <Pressable
                   accessibilityLabel="Atualizar"

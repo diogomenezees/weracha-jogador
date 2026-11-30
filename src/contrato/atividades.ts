@@ -69,6 +69,14 @@ export type AtividadeGrupo = BaseAtividade &
         tipo: "PATROCINIO";
         autor: JogadorEmPartida;
       }
+    | {
+        // Admin renomeou o grupo. Desde 2026-11-30; app antigo ignora o tipo.
+        // `de`/`para` = nome antigo e novo.
+        tipo: "NOME_GRUPO";
+        autor: JogadorEmPartida;
+        de: string;
+        para: string;
+      }
   );
 
 // Resposta de GET /api/v1/grupos/{grupoId}/atividades?pagina= (10 por página).

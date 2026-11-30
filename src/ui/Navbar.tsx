@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Animated, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { BlurView } from "expo-blur";
+import Constants from "expo-constants";
 import { Text } from "@/ui/Texto";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams, type Href } from "expo-router";
@@ -35,6 +36,8 @@ import {
   X,
 } from "@/ui/Icone";
 import { buscarResumoPro } from "@/api/assinatura";
+
+const VERSAO_APP = Constants.expoConfig?.version ?? null;
 
 // Cabeçalho padronizado das telas logadas. Espelha `weracha-site/components/navbar.tsx`:
 // marca à esquerda (ou um "‹ destino" quando a tela é interna) e um botão de menu
@@ -332,6 +335,9 @@ function Gaveta({
                 </View>
                 <Text style={[styles.itemTexto, styles.sairTexto]}>Sair</Text>
               </Pressable>
+              {/* Versão do app, pra quem reportar um problema dizer qual está usando.
+                  No Expo Go é a do app.json, mesmo com código ainda não publicado. */}
+              {VERSAO_APP ? <Text style={styles.versao}>{`We Racha · v${VERSAO_APP}`}</Text> : null}
             </View>
           </SafeAreaView>
         </Animated.View>
@@ -460,4 +466,11 @@ const styles = StyleSheet.create({
     paddingBottom: 4,
   },
   sairTexto: { color: cores.erroTexto },
+  versao: {
+    fontSize: 11,
+    color: cores.slate500,
+    textAlign: "center",
+    paddingTop: 4,
+    paddingBottom: 2,
+  },
 });

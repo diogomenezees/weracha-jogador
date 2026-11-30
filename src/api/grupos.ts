@@ -3,6 +3,7 @@ import type {
   CriarGrupoRequest,
   DadosDaTelaGrupo,
   DetalheEsporte,
+  EstadoProGrupo,
   Grupo,
   GruposResposta,
 } from "@/contrato/tipos";
@@ -50,6 +51,18 @@ export function listarEsportesComToken(urlBase: string, token: string) {
 // GET /api/v1/grupos/{grupoId} — agregado da tela do grupo.
 export function buscarDadosDoGrupo(chamarApi: ChamarApi, grupoId: string) {
   return chamarApi<DadosDaTelaGrupo>(`/api/v1/grupos/${grupoId}`);
+}
+
+// GET /api/v1/grupos/{grupoId}/plano — só o plano do grupo (selo PRO/FREE das
+// sub-telas). Desde 2026-11-30; site anterior responde 404 (quem chama ignora).
+export function buscarPlanoDoGrupo(chamarApi: ChamarApi, grupoId: string) {
+  return chamarApi<{ pro: EstadoProGrupo | null }>(`/api/v1/grupos/${grupoId}/plano`);
+}
+
+// GET /api/v1/app/divulgacao-cam — chave "Cobrança do Pro" do /admin.
+// Desde 2026-11-30; site anterior responde 404 (quem chama trata como desligada).
+export function buscarDivulgacaoCam(chamarApi: ChamarApi) {
+  return chamarApi<{ divulgarCam: boolean }>("/api/v1/app/divulgacao-cam");
 }
 
 // PATCH /api/v1/grupos/{grupoId} — nome OU descrição (exatamente um).

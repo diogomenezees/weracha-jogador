@@ -107,6 +107,7 @@ const POR_CODIGO: Record<string, string> = {
   CHECKIN_LOTADO: "Check-in lotado. Esta partida já atingiu o limite de jogadores.",
   CHECKIN_FORA_DA_JANELA: "O check-in desta partida não está aberto agora.",
   CONFIGURACAO_GRUPO_INVALIDA: "Confira os valores das configurações e tente de novo.",
+  NOME_GRUPO_LONGO: "O nome do grupo pode ter no máximo 22 caracteres.",
 };
 
 const GENERICA = "Não deu pra concluir agora. Tente de novo.";

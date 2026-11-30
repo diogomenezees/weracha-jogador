@@ -245,6 +245,9 @@ export type DadosDaTelaGrupo = {
   // Assinatura Pro (desde 2026-11-20; site anterior não manda): selo e banner.
   pro?: EstadoProGrupo;
   bannerPro?: boolean;
+  // Chave "Cobrança do Pro" do /admin (desde 2026-11-30; site anterior
+  // não manda = desligada): mostra o atalho "Gravar gols" nos Atalhos do grupo.
+  divulgarCam?: boolean;
 };
 
 // ── GET /api/v1/esportes ────────────────────────────────────────────────────

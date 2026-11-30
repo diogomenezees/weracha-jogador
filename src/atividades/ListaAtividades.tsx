@@ -7,6 +7,7 @@ import { AvatarJogador } from "@/ui/AvatarJogador";
 import {
   ChevronRight,
   HeartHandshake,
+  Pencil,
   MessageCircle,
   SlidersHorizontal,
   UserPlus,
@@ -123,6 +124,16 @@ function montarLinha(a: AtividadeGrupo, noGrupo: boolean): Linha | null {
         texto: `${nomeDeExibicao(a.autor)} patrocinou o grupo. Os gols vão pra nuvem.`,
         avatar: a.autor,
         icone: HeartHandshake,
+        extra: null,
+        // Na tela do grupo já é o destino.
+        destino: noGrupo ? null : `/grupos/${a.grupoId}`,
+      };
+    case "NOME_GRUPO":
+      return {
+        titulo: "Nome do grupo mudou",
+        texto: `${nomeDeExibicao(a.autor)} mudou o nome de "${a.de}" pra "${a.para}"`,
+        avatar: a.autor,
+        icone: Pencil,
         extra: null,
         // Na tela do grupo já é o destino.
         destino: noGrupo ? null : `/grupos/${a.grupoId}`,
