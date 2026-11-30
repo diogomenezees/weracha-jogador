@@ -723,6 +723,8 @@ export type EstadoAoVivoCompleto = {
   lancesBloqueadosPeloPlano?: boolean;
   /** Banner "Baixe o We Racha Cam" (sem câmera gravando + chave do /admin). Ausente em site antigo. */
   mostrarBannerCam?: boolean;
+  /** Só a chave do /admin: libera "Conectar o We Racha Cam" no menu. Ausente em site antigo = false. */
+  divulgarCam?: boolean;
   golsGravadosNuvem: number;
   lancesGravadosNuvem: number;
   /**

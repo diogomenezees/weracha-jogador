@@ -20,6 +20,7 @@ import {
 import { buscarComentariosEmLote } from "@/api/resenha";
 import { mensagemDoErro } from "@/mensagens-erro";
 import { MenuAcoes, type ItemMenu } from "@/grupo/MenuAcoes";
+import { ModalConectarCam } from "@/cam/ModalConectarCam";
 import { PainelAdicionarJogador } from "@/partida/PainelAdicionarJogador";
 import { PilulaEsporte } from "@/grupo/PilulaEsporte";
 import { ModalCartao, ModalConfirmar, ModalTexto } from "@/grupo/modais";
@@ -73,6 +74,7 @@ import {
   Trophy,
   Volleyball,
   UserCheck,
+  QrCode,
   UserPlus,
   Users,
   X,
@@ -147,6 +149,8 @@ export default function TelaResultado() {
     // Convite pro We Racha Cam (chave do /admin, sem câmera gravando). Site antigo
     // não manda o campo: banner não aparece.
     mostrarBannerCam: boolean;
+    // Só a chave do /admin: libera "Conectar o We Racha Cam" no menu.
+    divulgarCam: boolean;
   } | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [tentativa, setTentativa] = useState(0);
@@ -156,6 +160,7 @@ export default function TelaResultado() {
   // Migrar / cancelar / reativar gol pelo menu da linha do tempo.
   const correcaoDeGols = useCorrecaoDeGols();
   const [menuMais, setMenuMais] = useState(false);
+  const [conectarCam, setConectarCam] = useState(false);
   const [adicionandoJogador, setAdicionandoJogador] = useState(false);
   const [confirmarRefazer, setConfirmarRefazer] = useState(false);
   const [editandoDescricao, setEditandoDescricao] = useState(false);
@@ -196,6 +201,7 @@ export default function TelaResultado() {
             cameraAtiva: aoVivo.cameraAtiva,
             golsGravadosPorJogador: aoVivo.golsGravadosPorJogador,
             mostrarBannerCam: aoVivo.mostrarBannerCam ?? false,
+            divulgarCam: aoVivo.divulgarCam ?? false,
           }
         : null
     );
@@ -598,8 +604,6 @@ export default function TelaResultado() {
                 </View>
               </View>
             )}
-            {/* Times confirmados, jogo começando: hora de chamar a galera pro Cam. */}
-            {!rascunho && !encerrada && aoVivoDaPartida?.mostrarBannerCam && <BannerCam />}
             <View style={styles.timesTopo}>
               <View style={{ flexShrink: 1 }}>
                 <Eyebrow>{encerrada ? "Resultado final" : "Vão jogar agora"}</Eyebrow>
@@ -664,6 +668,9 @@ export default function TelaResultado() {
                 )}
               </>
             )}
+            {/* Banner do Cam no fim da lista de times (times confirmados, jogo
+                começando). Desde 2026-11-30; antes ficava acima de "Vão jogar agora". */}
+            {!rascunho && !encerrada && aoVivoDaPartida?.mostrarBannerCam && <BannerCam />}
           </View>
         ) : abaVisivel === "ARTILHEIROS" || abaVisivel === "HISTORICO" ? (
           <View style={{ gap: 10 }}>
@@ -842,6 +849,8 @@ export default function TelaResultado() {
         <Text style={styles.modalDesc}>{quadra?.endereco ?? "Endereço não informado."}</Text>
       </ModalCartao>
 
+      <ModalConectarCam aberto={conectarCam} onFechar={() => setConectarCam(false)} />
+
       <MenuAcoes
         aberto={menuMais}
         titulo={encerrada ? "Resultado" : "Times sorteados"}
@@ -876,6 +885,17 @@ export default function TelaResultado() {
             cor: cores.orange,
             onPress: () => void compartilhar(),
           },
+          // QR pro login do We Racha Cam (desde 2026-11-30): só com o jogo por vir e a
+          // divulgação do Cam ligada no /admin.
+          ...(!encerrada && aoVivoDaPartida?.divulgarCam
+            ? [
+                {
+                  rotulo: "Conectar o We Racha Cam",
+                  Icone: QrCode,
+                  onPress: () => setConectarCam(true),
+                } as ItemMenu,
+              ]
+            : []),
           ...(souAdmin && !encerrada
             ? [
                 {

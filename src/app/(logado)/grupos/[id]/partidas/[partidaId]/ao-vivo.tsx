@@ -13,6 +13,7 @@ import {
   Play,
   Radio,
   RotateCcw,
+  QrCode,
   Timer,
   UserPlus,
   Video,
@@ -35,6 +36,7 @@ import {
 import { mensagemDoErro } from "@/mensagens-erro";
 import { ModalCartao, ModalConfirmar } from "@/grupo/modais";
 import { MenuAcoes, type ItemMenu } from "@/grupo/MenuAcoes";
+import { ModalConectarCam } from "@/cam/ModalConectarCam";
 import { PainelAdicionarJogador } from "@/partida/PainelAdicionarJogador";
 import { ModalPerfil } from "@/jogadores/modais";
 import { TelaCarregando, TelaErro } from "@/painel/ui";
@@ -116,6 +118,7 @@ export default function TelaAoVivo() {
   const [confirmarReset, setConfirmarReset] = useState(false);
   const [modalConfig, setModalConfig] = useState(false);
   const [menuMais, setMenuMais] = useState(false);
+  const [conectarCam, setConectarCam] = useState(false);
   const [adicionandoJogador, setAdicionandoJogador] = useState(false);
   const [perfilId, setPerfilId] = useState<string | null>(null);
 
@@ -417,6 +420,11 @@ export default function TelaAoVivo() {
     ...(souAdmin
       ? [{ rotulo: "Adicionar jogador", Icone: UserPlus, onPress: () => setAdicionandoJogador(true) }]
       : []),
+    // QR pro login do We Racha Cam (desde 2026-11-30), pra qualquer membro, só com a
+    // divulgação do Cam ligada no /admin (`divulgarCam`; site antigo não manda = esconde).
+    ...(aoVivo.divulgarCam
+      ? [{ rotulo: "Conectar o We Racha Cam", Icone: QrCode, onPress: () => setConectarCam(true) }]
+      : []),
   ];
 
   return (
@@ -538,7 +546,6 @@ export default function TelaAoVivo() {
                   onBloqueado={() => setAvisoPro(true)}
                 />
               )}
-            {aoVivo.mostrarBannerCam && <BannerCam />}
             <View style={styles.tituloLinha}>
               <View style={{ flexShrink: 1 }}>
                 <Eyebrow>Lista de artilheiros ({ordenados.length})</Eyebrow>
@@ -616,6 +623,9 @@ export default function TelaAoVivo() {
                 />
               );
             })}
+            {/* Rodapé da lista de artilheiros (desde 2026-11-30; antes ficava acima
+                dela): abre o QR de conectar o Cam. */}
+            {aoVivo.mostrarBannerCam && <BannerCam />}
           </View>
         ) : abaVisivel === "LANCES" ? (
           lances === null ? (
@@ -729,6 +739,8 @@ export default function TelaAoVivo() {
         }}
         onFechar={() => setAvisoPro(false)}
       />
+
+      <ModalConectarCam aberto={conectarCam} onFechar={() => setConectarCam(false)} />
 
       <MenuAcoes
         aberto={menuMais}

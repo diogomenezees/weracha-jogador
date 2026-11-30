@@ -44,6 +44,7 @@ import {
   ChevronUp,
   Clock,
   Copy,
+  QrCode,
   History,
   Bell,
   EllipsisVertical,
@@ -91,6 +92,7 @@ import { ModalMeuScore } from "@/grupo/ModalMeuScore";
 import { MenuAcoes, type ItemMenu } from "@/grupo/MenuAcoes";
 import { PilulaEsporte } from "@/grupo/PilulaEsporte";
 import { ModalCartao, ModalConfirmar, ModalTexto } from "@/grupo/modais";
+import { ModalQrConvite } from "@/partida/ModalQrConvite";
 import { SeletorData, SeletorDuracao, SeletorHora } from "@/grupo/pickers";
 import { Navbar } from "@/ui/Navbar";
 import { useSessao } from "@/sessao/contexto";
@@ -143,6 +145,8 @@ export default function TelaGrupo() {
     em: 0,
   });
   const [partidaSel, setPartidaSel] = useState<PartidaResumo | null>(null);
+  // QR do convite da partida (desde 2026-11-30), aberto pelo detalhe da partida.
+  const [linkQr, setLinkQr] = useState<string | null>(null);
   const [tokenConvite, setTokenConvite] = useState<string | null>(null);
   const [linkGrupoCopiado, setLinkGrupoCopiado] = useState(false);
   const [menu, setMenu] = useState<{
@@ -911,6 +915,13 @@ export default function TelaGrupo() {
             temToken={!!tokenConvite}
             onCopiar={() => void copiarLink(partidaSel)}
             onCompartilhar={() => void compartilharConvite(partidaSel)}
+            // Fecha o detalhe e abre o QR depois do fade: no iOS um Modal aberto
+            // enquanto outro ainda sai não aparece. Fechar o QR volta pro detalhe.
+            onQr={() => {
+              const link = linkConvite(partidaSel);
+              setAba(null);
+              setTimeout(() => setLinkQr(link), 350);
+            }}
             onIr={(rota) => {
               setAba(null);
               router.push(`/grupos/${grupo.id}/partidas/${partidaSel.id}/${rota}`);
@@ -919,6 +930,16 @@ export default function TelaGrupo() {
           />
         )}
       </ModalCartao>
+
+      <ModalQrConvite
+        aberto={linkQr !== null}
+        onFechar={() => {
+          setLinkQr(null);
+          setTimeout(() => setAba("detalhe"), 350);
+        }}
+        link={linkQr}
+        grupoNome={grupo.nome}
+      />
 
       {/* Modal: convidar jogadores (link do grupo, sem partida) */}
       <ModalCartao aberto={aba === "convidar"} onFechar={() => setAba(null)}>
@@ -1556,6 +1577,7 @@ function DetalhePartida({
   temToken,
   onCopiar,
   onCompartilhar,
+  onQr,
   onIr,
   onFechar,
 }: {
@@ -1570,6 +1592,7 @@ function DetalhePartida({
   temToken: boolean;
   onCopiar: () => void;
   onCompartilhar: () => void;
+  onQr: () => void;
   onIr: (rota: "checkin" | "ao-vivo" | "resultado") => void;
   onFechar: () => void;
 }) {
@@ -1605,6 +1628,9 @@ function DetalhePartida({
             <View style={styles.detalheAcoes}>
               <BotaoAcaoComFlash onPress={onCopiar} disabled={!temToken} label="Copiar link do convite">
                 <Copy size={15} color={cores.slate300} />
+              </BotaoAcaoComFlash>
+              <BotaoAcaoComFlash onPress={onQr} disabled={!temToken} label="Mostrar QR Code do convite">
+                <QrCode size={15} color={cores.slate300} />
               </BotaoAcaoComFlash>
               <BotaoAcaoComFlash onPress={onCompartilhar} disabled={!temToken} label="Compartilhar convite">
                 <Share2 size={15} color={cores.orange} />

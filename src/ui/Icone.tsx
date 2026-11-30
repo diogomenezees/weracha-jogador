@@ -45,6 +45,7 @@ export {
   LayoutDashboard,
   Goal,
   Video,
+  QrCode,
   VideoOff,
   Hourglass,
   BarChart3,

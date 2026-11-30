@@ -20,6 +20,7 @@ import {
   EyeOff,
   Lock,
   Pencil,
+  QrCode,
   Share2,
   Shield,
   Star,
@@ -44,6 +45,7 @@ import { definirMensalista, definirPosicao, definirScore } from "@/api/jogadores
 import { PRODUCAO_URL } from "@/config/links";
 import { mensagemDoErro } from "@/mensagens-erro";
 import { FormNovoJogador } from "@/jogadores/FormNovoJogador";
+import { ModalQrConvite } from "@/partida/ModalQrConvite";
 import { ModalPerfil, ModalPosicao, ModalScore } from "@/jogadores/modais";
 import { MenuAcoes, type ItemMenu } from "@/grupo/MenuAcoes";
 import { ModalCartao, ModalConfirmar } from "@/grupo/modais";
@@ -109,6 +111,8 @@ export default function TelaCheckin() {
   const [formNovo, setFormNovo] = useState(false);
   const [perfilId, setPerfilId] = useState<string | null>(null);
   const [aguardando, setAguardando] = useState(false);
+  const [qrConviteAberto, setQrConviteAberto] = useState(false);
+  const [linkQrConvite, setLinkQrConvite] = useState<string | null | undefined>(undefined);
   // Modal "Check-in lotado" (jogador comum sem check-in): abre sozinho enquanto
   // estiver lotado, até ele fechar.
   const [lotadoDispensado, setLotadoDispensado] = useState(false);
@@ -467,6 +471,17 @@ export default function TelaCheckin() {
   // Serve pra membro e pra quem ainda não é do grupo: o convite põe no grupo
   // (se preciso) e manda direto pro check-in enquanto a janela está aberta.
   // Se buscar o token falhar, cai no link direto do check-in (só pra membro).
+  // QR do mesmo link do compartilhar (desde 2026-11-30): quem chegou no racha
+  // sem o app lê com a câmera e cai no cadastro já no grupo. O token é buscado
+  // ao abrir; undefined = carregando, null = falhou.
+  function abrirQrConvite() {
+    setLinkQrConvite(undefined);
+    setQrConviteAberto(true);
+    obterConvite(chamarApi, id)
+      .then((token) => setLinkQrConvite(`${PRODUCAO_URL}/convite/${token}?partida=${partidaId}`))
+      .catch(() => setLinkQrConvite(null));
+  }
+
   async function compartilhar() {
     if (!grupoAtual || !partidaAtual) return;
     const data = new Date(partidaAtual.data);
@@ -512,13 +527,22 @@ export default function TelaCheckin() {
           meuScoreTravado={scoreBloqueadoPeloAdmin(grupoAtual)}
           descricao={partidaAtual.descricao}
           direita={
-            <Pressable
-              hitSlop={8}
-              accessibilityLabel="Compartilhar link do check-in"
-              onPress={() => void compartilhar()}
-            >
-              <Share2 size={18} color={cores.orange} />
-            </Pressable>
+            <View style={styles.acoesCabecalho}>
+              <Pressable
+                hitSlop={8}
+                accessibilityLabel="Mostrar QR Code do convite"
+                onPress={abrirQrConvite}
+              >
+                <QrCode size={18} color={cores.orange} />
+              </Pressable>
+              <Pressable
+                hitSlop={8}
+                accessibilityLabel="Compartilhar link do check-in"
+                onPress={() => void compartilhar()}
+              >
+                <Share2 size={18} color={cores.orange} />
+              </Pressable>
+            </View>
           }
         />
         {souAdmin && (
@@ -871,6 +895,13 @@ export default function TelaCheckin() {
         }}
       />
 
+      <ModalQrConvite
+        aberto={qrConviteAberto}
+        onFechar={() => setQrConviteAberto(false)}
+        link={linkQrConvite}
+        grupoNome={grupoAtual.nome}
+      />
+
       <ModalCartao aberto={aguardando} onFechar={() => setAguardando(false)}>
         <Eyebrow>Presença confirmada</Eyebrow>
         <Text style={styles.modalTitulo}>Você está confirmado!</Text>
@@ -1008,6 +1039,7 @@ export default function TelaCheckin() {
 }
 
 const styles = StyleSheet.create({
+  acoesCabecalho: { flexDirection: "row", alignItems: "center", gap: 16 },
   novoJogadorRodape: {
     width: 45,
     height: 45,
