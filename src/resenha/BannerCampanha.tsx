@@ -18,7 +18,7 @@ export function BannerCampanha({ campanha }: { campanha: CampanhaNoAr }) {
       style={({ pressed }) => [styles.banner, pressed && styles.pressionado]}
       onPress={() => void Linking.openURL(campanha.link).catch(() => {})}
       accessibilityRole="link"
-      accessibilityLabel={`${campanha.parceiroNome}, parceiro: ${campanha.texto}`}
+      accessibilityLabel={`${campanha.parceiroNome}, ${campanha.doWeRacha ? "We Racha" : "parceiro"}: ${campanha.texto}`}
     >
       <Image source={{ uri: campanha.parceiroFotoUrl }} style={styles.foto} contentFit="cover" />
       <View style={styles.textos}>
@@ -26,7 +26,7 @@ export function BannerCampanha({ campanha }: { campanha: CampanhaNoAr }) {
           <Text style={styles.titulo} numberOfLines={1}>
             {campanha.parceiroNome}
           </Text>
-          <Text style={styles.selo}>PARCEIRO</Text>
+          <Text style={styles.selo}>{campanha.doWeRacha ? "WE RACHA" : "PARCEIRO"}</Text>
         </View>
         <Text style={styles.texto}>{campanha.texto}</Text>
       </View>

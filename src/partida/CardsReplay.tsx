@@ -3,8 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { Text } from "@/ui/Texto";
 
 import type { OpcoesRequisicao } from "@/api/cliente";
-import { bannerDoFeedDepoisDe } from "@/contrato/bannersDoFeed";
-import { BannerDoFeed } from "@/resenha/BannerDoFeed";
+import { BannerDoFeed, bannerDaLista } from "@/resenha/BannerDoFeed";
 import { RespostaReplay } from "@/resenha/RespostaReplay";
 import { AvatarJogador } from "@/ui/AvatarJogador";
 import { Ban, Clock, Flag, Goal, Smartphone, Sparkles, VideoOff } from "@/ui/Icone";
@@ -80,7 +79,7 @@ export function CardsReplay({
     <View style={{ gap: 12 }}>
       {gols.map((g, i) => {
         const banner = campanhas
-          ? bannerDoFeedDepoisDe(i, gols.length, true, campanhas.length)
+          ? bannerDaLista(i, gols.length, true, campanhas)
           : null;
         return (
           <Fragment key={g.golId}>

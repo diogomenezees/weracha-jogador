@@ -277,6 +277,9 @@ export type CampanhaNoAr = {
   parceiroFotoUrl: string;
   texto: string;
   link: string;
+  // Campanha do We Racha (sem parceiro), desde 2026-12-01: ocupa os espaços do
+  // Instagram no feed e o selo vira "WE RACHA".
+  doWeRacha?: boolean;
 };
 
 // ── GET /api/v1/artilheiros ─────────────────────────────────────────────────
@@ -612,6 +615,11 @@ export type PerfilJogador = {
 
 export type TipoPagamento = "MENSALISTA" | "AVULSO";
 export type ModoSorteio = "SCORE" | "SORTE" | "POSICAO";
+// Modo gravado no resultado (cópia de weracha-site/lib/balanceamento.ts).
+// "SEM_TIMES" desde 2026-12-01: ninguém é dividido, vai direto pro Ao vivo;
+// o resultado vem com `times = []`, já confirmado.
+export type ModoResultado = ModoSorteio | "SEM_TIMES";
+export const MODO_SEM_TIMES = "SEM_TIMES" satisfies ModoResultado;
 
 /** Row de `checkins` (timestamps chegam como ISO string). */
 export type CheckIn = {
@@ -715,6 +723,8 @@ export type EstadoAoVivoCompleto = {
   golsGravadosPorJogador: Record<string, number>;
   ultimoGolTemVideoPorJogador: Record<string, boolean>;
   cameraAtiva: boolean;
+  /** Há quantos min nenhum celular do We Racha Cam dá sinal (só a partir de 2), ou null. Ausente em site antigo. */
+  minutosSemSinalCam?: number | null;
   lancesNaPartida: number;
   lancesGravados: number;
   /** Dá pra marcar Lance/Falta agora (chave global + grupo Pro). */

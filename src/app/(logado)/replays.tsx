@@ -16,9 +16,8 @@ import { buscarFavoritos } from "@/api/favoritos";
 import { buscarMeusReplays, type FiltroMeusReplays } from "@/api/replays";
 import { mensagemDoErro } from "@/mensagens-erro";
 import { TelaCarregando, TelaErro } from "@/painel/ui";
-import { bannerDoFeedDepoisDe } from "@/contrato/bannersDoFeed";
 import { MESES_COMUNICADOS } from "@/contrato/expiracaoReplays";
-import { BannerDoFeed, useCampanhasNoAr } from "@/resenha/BannerDoFeed";
+import { BannerDoFeed, bannerDaLista, useCampanhasNoAr } from "@/resenha/BannerDoFeed";
 import { BlocoCard } from "@/resenha/BlocoCard";
 import { AjudaExpiracao } from "@/resenha/AjudaExpiracao";
 import { useSessao } from "@/sessao/contexto";
@@ -515,11 +514,11 @@ export default function Replays() {
           )
         }
         renderItem={({ item, index }) => {
-          const banner = bannerDoFeedDepoisDe(
+          const banner = bannerDaLista(
             index,
             itens.length,
             !temMais,
-            campanhas.length,
+            campanhas,
             !favoritos
           );
           return (

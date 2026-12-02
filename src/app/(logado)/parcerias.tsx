@@ -13,7 +13,7 @@ import { ModalCartao } from "@/grupo/modais";
 import { TelaCarregando, TelaErro } from "@/painel/ui";
 import { useSessao } from "@/sessao/contexto";
 import { cores, raio } from "@/tema";
-import { ChevronRight, ExternalLink, Store } from "@/ui/Icone";
+import { ExternalLink, Store } from "@/ui/Icone";
 import { Navbar } from "@/ui/Navbar";
 import { usePuxarParaAtualizar } from "@/ui/usePuxarParaAtualizar";
 import { TituloTela } from "@/ui/TituloTela";
@@ -85,19 +85,25 @@ export default function Parcerias() {
             <Text style={styles.boxTexto}>Nenhuma parceria cadastrada ainda.</Text>
           </View>
         ) : (
-          <View style={styles.lista}>
+          // Vitrine em grade de 2 colunas, na ordem escolhida no /admin/parceiros.
+          <View style={styles.grade}>
             {parceiros.map((p) => (
-              <Pressable key={p.id} style={styles.card} onPress={() => setSelecionado(p)}>
-                <Logo url={p.fotoUrl} tamanho={48} />
+              <Pressable
+                key={p.id}
+                style={({ pressed }) => [styles.card, pressed && styles.cardPressionado]}
+                onPress={() => setSelecionado(p)}
+                accessibilityLabel={`Ver parceria ${p.nome}`}
+              >
+                {/* Redonda: as fotos dos parceiros foram enviadas pensando no círculo. */}
+                <Logo url={p.fotoUrl} tamanho={96} />
                 <View style={styles.cardInfo}>
                   <Text style={styles.cardNome} numberOfLines={1}>
                     {p.nome}
                   </Text>
-                  <Text style={styles.cardDesc} numberOfLines={1}>
+                  <Text style={styles.cardDesc} numberOfLines={2}>
                     {p.descricao}
                   </Text>
                 </View>
-                <ChevronRight size={18} color={cores.slate500} />
               </Pressable>
             ))}
           </View>
@@ -176,20 +182,26 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
   },
   boxTexto: { fontSize: 14, color: cores.slate400, textAlign: "center" },
-  lista: { gap: 10 },
+  grade: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  // Duas por linha: cada card cresce até metade da largura (menos o gap).
   card: {
-    flexDirection: "row",
+    flexBasis: "40%",
+    flexGrow: 1,
+    maxWidth: "48.5%",
     alignItems: "center",
     gap: 12,
-    borderRadius: raio.campo,
+    borderRadius: raio.card,
     borderWidth: 1,
     borderColor: cores.cardBorda,
     backgroundColor: cores.cardFundo,
-    padding: 12,
+    paddingHorizontal: 12,
+    paddingTop: 20,
+    paddingBottom: 16,
   },
-  cardInfo: { flex: 1 },
-  cardNome: { fontSize: 15, fontWeight: "700", color: cores.branco },
-  cardDesc: { fontSize: 13, color: cores.slate400, marginTop: 2 },
+  cardPressionado: { opacity: 0.85 },
+  cardInfo: { gap: 2, alignSelf: "stretch" },
+  cardNome: { fontSize: 14, fontWeight: "700", color: cores.branco, textAlign: "center" },
+  cardDesc: { fontSize: 12, lineHeight: 16, color: cores.slate400, textAlign: "center" },
   indicar: {
     flexDirection: "row",
     alignItems: "center",

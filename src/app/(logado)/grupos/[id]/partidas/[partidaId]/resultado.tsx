@@ -106,6 +106,7 @@ import type {
   PodeComentar,
   Quadra,
 } from "@/contrato/tipos";
+import { MODO_SEM_TIMES } from "@/contrato/tipos";
 
 type Aba = "TIMES" | "ARTILHEIROS" | "HISTORICO" | "LANCES";
 
@@ -452,7 +453,7 @@ export default function TelaResultado() {
     : [];
 
   const abas: { chave: Aba; rotulo: string }[] = [
-    { chave: "TIMES", rotulo: "Times" },
+    { chave: "TIMES", rotulo: montado.modoSorteio === MODO_SEM_TIMES ? "Jogadores" : "Times" },
     ...(temAbaArtilheiros ? [{ chave: "ARTILHEIROS" as Aba, rotulo: "Artilheiros" }] : []),
     ...(temAbaHistorico ? [{ chave: "HISTORICO" as Aba, rotulo: "Histórico" }] : []),
     ...(temAbaLances ? [{ chave: "LANCES" as Aba, rotulo: "Lances" }] : []),
@@ -495,10 +496,19 @@ export default function TelaResultado() {
     }
   }
 
-  const IconeModoSorteio =
-    montado.modoSorteio === "SORTE" ? Shuffle : montado.modoSorteio === "POSICAO" ? Shield : Star;
-  const rotuloModoSorteio =
-    `Sorteio por ${montado.modoSorteio === "SORTE" ? "sorte" : montado.modoSorteio === "POSICAO" ? "posição" : "score"}`;
+  // Partida "sem times" (desde 2026-12-01): ninguém foi dividido. A aba vira
+  // "Jogadores", com todo mundo do check-in num card só, sem colete.
+  const semTimes = montado.modoSorteio === MODO_SEM_TIMES;
+  const IconeModoSorteio = semTimes
+    ? Radio
+    : montado.modoSorteio === "SORTE"
+      ? Shuffle
+      : montado.modoSorteio === "POSICAO"
+        ? Shield
+        : Star;
+  const rotuloModoSorteio = semTimes
+    ? "Jogo livre"
+    : `Sorteio por ${montado.modoSorteio === "SORTE" ? "sorte" : montado.modoSorteio === "POSICAO" ? "posição" : "score"}`;
 
   return (
     <TelaPartida voltar="Grupo">
@@ -508,7 +518,7 @@ export default function TelaResultado() {
         refreshControl={puxar}
       >
         <Cabecalho
-          titulo={encerrada ? "Resultado" : "Times sorteados"}
+          titulo={encerrada ? "Resultado" : semTimes ? "Jogadores" : "Times sorteados"}
           Icone={encerrada ? Trophy : Users}
           grupoNome={g.nome}
           descricao={p.descricao}
@@ -606,11 +616,21 @@ export default function TelaResultado() {
             )}
             <View style={styles.timesTopo}>
               <View style={{ flexShrink: 1 }}>
-                <Eyebrow>{encerrada ? "Resultado final" : "Vão jogar agora"}</Eyebrow>
+                <Eyebrow>
+                  {semTimes
+                    ? encerrada
+                      ? "Quem jogou"
+                      : "Quem está jogando"
+                    : encerrada
+                      ? "Resultado final"
+                      : "Vão jogar agora"}
+                </Eyebrow>
                 <DicaSubtitulo>
-                  {encerrada
-                    ? "Os times da partida e os gols de cada jogador."
-                    : "Os dois times que entram em quadra agora."}
+                  {semTimes
+                    ? "Jogo livre, sem times. Cada gol fica com quem marcou."
+                    : encerrada
+                      ? "Os times da partida e os gols de cada jogador."
+                      : "Os dois times que entram em quadra agora."}
                 </DicaSubtitulo>
               </View>
               {vejoScore && (
@@ -619,7 +639,19 @@ export default function TelaResultado() {
                 </View>
               )}
             </View>
-            {montado.times.length === 0 && montado.proximos.length === 0 ? (
+            {semTimes ? (
+              <CardTime
+                titulo={`Jogadores (${montado.proximos.length})`}
+                numero={1}
+                jogadores={montado.proximos}
+                mostrarScore={vejoScore && verScore}
+                badge={null}
+                comecaComABola={false}
+                escolheLado={false}
+                corHex={null}
+                mostrarColete={false}
+              />
+            ) : montado.times.length === 0 && montado.proximos.length === 0 ? (
               <Text style={styles.avisoErro}>Não foi possível formar nem um time completo.</Text>
             ) : (
               <>
@@ -853,7 +885,7 @@ export default function TelaResultado() {
 
       <MenuAcoes
         aberto={menuMais}
-        titulo={encerrada ? "Resultado" : "Times sorteados"}
+        titulo={encerrada ? "Resultado" : semTimes ? "Jogadores" : "Times sorteados"}
         itens={[
           ...(souAdmin
             ? [
@@ -945,7 +977,19 @@ export default function TelaResultado() {
         Icone={Shuffle}
         eyebrow="Refazer sorteio"
         titulo="Refazer o sorteio?"
-        descricao="Descarta os times e o placar atuais, junto com os gols e lances registrados nessa partida."
+        descricao={
+          // Mesma mensagem com ou sem gol e com ou sem times (quem está
+          // experimentando faz, refaz e faz de novo). Igual no site.
+          <Text style={styles.alertaRefazer}>
+            Tudo o que foi registrado nessa partida vai ser apagado, e não dá pra desfazer:
+            {"\n"}• os times (ou o jogo livre)
+            {"\n"}• os gols e o placar
+            {"\n"}• os lances e faltas
+            {"\n"}• os replays do We Racha Cam, inclusive os favoritados
+            {"\n"}• os comentários desses replays na Resenha
+            {"\n\n"}Depois você escolhe de novo: sortear os times ou fazer um jogo livre.
+          </Text>
+        }
         destrutivo
         confirmarLabel="Refazer"
         onConfirmar={async () => {
@@ -1001,6 +1045,7 @@ const ESTILO_BADGE_TIME: Record<
  * time. Sem cor cadastrada a camiseta fica só no contorno cinza, de propósito
  * (ver comentário no site sobre não ter default bonito). */
 function CardTime({
+  titulo,
   numero,
   jogadores,
   mostrarScore,
@@ -1011,6 +1056,8 @@ function CardTime({
   mostrarColete,
   onSubstituir,
 }: {
+  // Troca o "Time N" do cabeçalho (partida sem times: "Jogadores (N)").
+  titulo?: string;
   numero: number;
   jogadores: JogadorNoTime[];
   mostrarScore: boolean;
@@ -1028,8 +1075,12 @@ function CardTime({
       <View style={styles.timeCabecalho}>
         <View style={{ flex: 1 }}>
           <View style={styles.timeNomeLinha}>
-            <Shield size={16} color={cores.branco} />
-            <Text style={styles.timeNome}>Time {numero}</Text>
+            {titulo ? (
+              <Users size={16} color={cores.branco} />
+            ) : (
+              <Shield size={16} color={cores.branco} />
+            )}
+            <Text style={styles.timeNome}>{titulo ?? `Time ${numero}`}</Text>
           </View>
         </View>
         {badge && (
@@ -1258,6 +1309,8 @@ function ModalAdicionarGol({
 }
 
 const styles = StyleSheet.create({
+  // Mesmo estilo da descrição padrão do ModalConfirmar (texto com a lista do Refazer).
+  alertaRefazer: { fontSize: 14, lineHeight: 20, color: cores.slate400 },
   avisoRascunho: {
     flexDirection: "row",
     gap: 10,

@@ -1,6 +1,7 @@
 // Banners intercalados nas listas de vídeo (Resenha, nas duas abas, e Meus
-// replays): o de divulgação do nosso Instagram e as campanhas dos parceiros.
-// Regra pura, sem React, pra ser copiada igual no app de jogador.
+// replays): as campanhas no ar (do We Racha ou de parceiro), o aviso de que os
+// replays expiram e, sem nenhuma campanha, a divulgação fixa do nosso
+// Instagram. Regra pura, sem React, pra ser copiada igual no app de jogador.
 //
 // ONDE entra banner não depende de ter campanha: um a cada INTERVALO vídeos
 // (depois do 3º, 6º, 9º…). O jogador não desce muito na lista, então o ritmo é
@@ -8,15 +9,15 @@
 // a 8). Posição fixa pra não pular a cada render nem quando o scroll infinito
 // anexa uma página nova.
 //
-// O QUE entra em cada espaço: um ciclo que começa no Instagram e passa por TODAS
-// as campanhas no ar antes de voltar pro Instagram (Instagram, campanha 1,
-// campanha 2, …, campanha N, Instagram, campanha 1…). O primeiro é sempre nosso.
-// Sem campanha, todos são nossos.
-//
-// Nos espaços nossos, um a cada 3 é o aviso de que os replays duram 3 meses
-// (Instagram, aviso, Instagram, Instagram, aviso…). Ele ficava num banner fixo
-// no topo de Replays, que chamava atenção demais (saiu em 2026-10-27). Quem
-// passa `comAvisoExpiracao` false (aba Favoritos) fica só com o Instagram.
+// O QUE entra em cada espaço: um a cada 3 é o aviso de que os replays expiram
+// (o 2º, o 5º, o 8º…). Ele ficava num banner fixo no topo de Replays, que
+// chamava atenção demais (saiu em 2026-10-27). Quem passa `comAvisoExpiracao`
+// false (aba Favoritos) não tem aviso. Os outros espaços percorrem as campanhas
+// do GET /api/v1/campanhas NA ORDEM EM QUE VIERAM, que é a ordem escolhida no
+// /admin/campanhas, sem distinguir We Racha de parceiro (desde 2026-12-02;
+// antes as do We Racha tinham espaço próprio). Acabou a lista, volta pra
+// primeira. Sem nenhuma campanha no ar, esses espaços ficam com o Instagram
+// fixo de MENSAGENS_BANNER_INSTAGRAM, como sempre foi.
 
 export const INSTAGRAM_USUARIO = "weracha.app";
 export const INSTAGRAM_URL = `https://www.instagram.com/${INSTAGRAM_USUARIO}`;
@@ -42,16 +43,15 @@ export const MENSAGENS_BANNER_INSTAGRAM: MensagemBannerInstagram[] = [
   },
 ];
 
-// `mensagem` indexa MENSAGENS_BANNER_INSTAGRAM; `campanha` indexa a lista de
-// campanhas no ar que a tela recebeu (GET /api/v1/campanhas), percorrida
-// inteira a cada ciclo, na ordem em que veio (o servidor embaralha).
+// `mensagem` indexa MENSAGENS_BANNER_INSTAGRAM; `campanha` indexa a lista
+// inteira de campanhas no ar que a tela recebeu (GET /api/v1/campanhas).
 export type BannerDoFeed =
   | { tipo: "instagram"; mensagem: number }
   | { tipo: "expiracao" }
   | { tipo: "campanha"; campanha: number };
 
-// Posição do aviso no rodízio dos espaços nossos: o 2º de cada 3.
-const NOSSOS_POR_AVISO = 3;
+// Posição do aviso no rodízio dos espaços: o 2º de cada 3.
+const ESPACOS_POR_AVISO = 3;
 const POSICAO_DO_AVISO = 1;
 
 // Número (0-based) do espaço de banner logo depois do vídeo na posição
@@ -73,7 +73,7 @@ function espacoDeBannerDepoisDe(
 }
 
 // Banner que vai logo depois do vídeo na posição `indice` (0-based), ou null.
-// `totalCampanhas` é o tamanho da lista de campanhas no ar (0 = só Instagram).
+// `totalCampanhas` é o tamanho da lista de campanhas no ar (0 = Instagram fixo).
 export function bannerDoFeedDepoisDe(
   indice: number,
   totalCarregado: number,
@@ -83,22 +83,16 @@ export function bannerDoFeedDepoisDe(
 ): BannerDoFeed | null {
   const espaco = espacoDeBannerDepoisDe(indice, totalCarregado, listaCompleta);
   if (espaco === null) return null;
-  // Ciclo de 1 + N espaços: o 1º é do Instagram, os N seguintes, uma campanha cada.
-  const tamanhoCiclo = 1 + totalCampanhas;
-  const ciclo = Math.floor(espaco / tamanhoCiclo);
-  const posicao = espaco % tamanhoCiclo;
-  if (posicao === 0) {
-    // `ciclo` é o número do espaço nosso. Tirando os do aviso, as mensagens
-    // do Instagram seguem em sequência sem pular.
-    if (!comAvisoExpiracao) {
-      return { tipo: "instagram", mensagem: ciclo % MENSAGENS_BANNER_INSTAGRAM.length };
-    }
-    if (ciclo % NOSSOS_POR_AVISO === POSICAO_DO_AVISO) return { tipo: "expiracao" };
-    const avisosAntes = Math.floor((ciclo + NOSSOS_POR_AVISO - 1 - POSICAO_DO_AVISO) / NOSSOS_POR_AVISO);
-    return {
-      tipo: "instagram",
-      mensagem: (ciclo - avisosAntes) % MENSAGENS_BANNER_INSTAGRAM.length,
-    };
+  // `contador` = quantos espaços sem aviso vieram antes deste: é o que anda na
+  // lista de campanhas (ou nas mensagens do Instagram), sem pular nenhuma.
+  let contador = espaco;
+  if (comAvisoExpiracao) {
+    if (espaco % ESPACOS_POR_AVISO === POSICAO_DO_AVISO) return { tipo: "expiracao" };
+    const avisosAntes = Math.floor(
+      (espaco + ESPACOS_POR_AVISO - 1 - POSICAO_DO_AVISO) / ESPACOS_POR_AVISO
+    );
+    contador = espaco - avisosAntes;
   }
-  return { tipo: "campanha", campanha: posicao - 1 };
+  if (totalCampanhas > 0) return { tipo: "campanha", campanha: contador % totalCampanhas };
+  return { tipo: "instagram", mensagem: contador % MENSAGENS_BANNER_INSTAGRAM.length };
 }

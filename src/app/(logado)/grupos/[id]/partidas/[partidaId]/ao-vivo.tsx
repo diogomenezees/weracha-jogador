@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Text } from "@/ui/Texto";
 import { Comemoracao } from "@/partida/Comemoracao";
 import {
   ArrowDownAZ,
+  ChevronDown,
   Crown,
   EllipsisVertical,
   Goal,
@@ -57,11 +59,11 @@ import {
 } from "@/partida/ui";
 import { formatarMMSS, podeResetarRodada, segundosRestantesAgora } from "@/aoVivo";
 import { buscarPartida, duracaoDaPartida } from "@/grupos";
-import { partidaEncerrada } from "@/partidas";
+import { formatarHoraCompleta, partidaEncerrada } from "@/partidas";
 import { useSessao } from "@/sessao/contexto";
 import { useDialogos } from "@/ui/Dialogos";
 import { useCorrecaoDeGols } from "@/partida/CorrecaoDeGols";
-import { cores, raio } from "@/tema";
+import { cores, fontes, raio } from "@/tema";
 import { useVoltarDoCelular } from "@/ui/useVoltarDoCelular";
 import { usePuxarParaAtualizar } from "@/ui/usePuxarParaAtualizar";
 import type {
@@ -73,6 +75,7 @@ import type {
   JogadorEmPartida,
   PartidaResumo,
 } from "@/contrato/tipos";
+import { MODO_SEM_TIMES } from "@/contrato/tipos";
 
 const COOLDOWN_MS = 2000;
 type Aba = "ARTILHEIROS" | "HISTORICO" | "LANCES";
@@ -88,6 +91,8 @@ export default function TelaAoVivo() {
   const [estadoPro, setEstadoPro] = useState<EstadoProGrupo | null>(null);
   const [partida, setPartida] = useState<PartidaResumo | null | undefined>(undefined);
   const [presentes, setPresentes] = useState<JogadorEmPartida[]>([]);
+  // Partida sem times (desde 2026-12-01): o voltar nomeia "Jogadores" em vez de "Times".
+  const [semTimes, setSemTimes] = useState(false);
   const [posicaoNome, setPosicaoNome] = useState<Map<string, string>>(new Map());
   const [aoVivo, setAoVivo] = useState<EstadoAoVivoCompleto | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -95,6 +100,7 @@ export default function TelaAoVivo() {
   const [tentativa, setTentativa] = useState(0);
 
   const [agora, setAgora] = useState(() => new Date());
+  const insets = useSafeAreaInsets();
   const [aba, setAba] = useState<Aba>("ARTILHEIROS");
   const [ordenacao, setOrdenacao] = useState<Ordenacao>("NOME");
   // Replays abertos INLINE no lugar do painel do Histórico: os de um jogador (toque no
@@ -116,6 +122,9 @@ export default function TelaAoVivo() {
   const correcaoDeGols = useCorrecaoDeGols();
   const { avisar } = useDialogos();
   const [confirmarReset, setConfirmarReset] = useState(false);
+  // Botões do cronômetro (Resetar, Play/Pause, +30s) recolhidos por padrão, como
+  // no site no celular: quem só acompanha vê o tempo sem os controles.
+  const [controlesAbertos, setControlesAbertos] = useState(false);
   const [modalConfig, setModalConfig] = useState(false);
   const [menuMais, setMenuMais] = useState(false);
   const [conectarCam, setConectarCam] = useState(false);
@@ -160,6 +169,7 @@ export default function TelaAoVivo() {
           router.replace(`/grupos/${id}/partidas/${partidaId}/resultado`);
           return;
         }
+        setSemTimes(salvo.modoSorteio === MODO_SEM_TIMES);
 
         const [apoio] = await Promise.all([
           buscarApoioDaPartida(chamarApi, partidaId),
@@ -316,7 +326,7 @@ export default function TelaAoVivo() {
 
   if (erro) {
     return (
-      <TelaPartida voltar="Times" onVoltar={irParaTimes}>
+      <TelaPartida voltar={semTimes ? "Jogadores" : "Times"} onVoltar={irParaTimes}>
         <TelaErro mensagem={erro} onTentar={() => {
             setErro(null);
             setTentativa((t) => t + 1);
@@ -326,7 +336,7 @@ export default function TelaAoVivo() {
   }
   if (grupo === undefined || partida === undefined) {
     return (
-      <TelaPartida voltar="Times" onVoltar={irParaTimes}>
+      <TelaPartida voltar={semTimes ? "Jogadores" : "Times"} onVoltar={irParaTimes}>
         <TelaCarregando mensagem="Carregando ao vivo..." />
       </TelaPartida>
     );
@@ -335,14 +345,14 @@ export default function TelaAoVivo() {
   const p = partida;
   if (!g || !p) {
     return (
-      <TelaPartida voltar="Times" onVoltar={irParaTimes}>
+      <TelaPartida voltar={semTimes ? "Jogadores" : "Times"} onVoltar={irParaTimes}>
         <AvisoPartida mensagem="Partida não encontrada." destino="/painel" rotuloDestino="Painel" />
       </TelaPartida>
     );
   }
   if (!aoVivo) {
     return (
-      <TelaPartida voltar="Times" onVoltar={irParaTimes}>
+      <TelaPartida voltar={semTimes ? "Jogadores" : "Times"} onVoltar={irParaTimes}>
         <TelaCarregando mensagem="Carregando ao vivo..." />
       </TelaPartida>
     );
@@ -359,7 +369,9 @@ export default function TelaAoVivo() {
     config.golsParaEncerrarRodada,
     restante
   );
-  const mostrarAbaLances = totLancesGrav > 0 || aoVivo.cameraAtiva;
+  // Aba Lances só com algum lance marcado ou gravado (desde 2026-12-02; antes
+  // bastava câmera ativa, e o Free, que não marca lance, via uma aba vazia).
+  const mostrarAbaLances = totLances > 0 || totLancesGrav > 0;
   const abaVisivel: Aba = !mostrarAbaLances && aba === "LANCES" ? "HISTORICO" : aba;
 
   const ordenados = [...presentes].sort((a, b) => {
@@ -428,9 +440,9 @@ export default function TelaAoVivo() {
   ];
 
   return (
-    <TelaPartida voltar="Times" onVoltar={irParaTimes}>
+    <TelaPartida voltar={semTimes ? "Jogadores" : "Times"} onVoltar={irParaTimes}>
       <ScrollView
-        contentContainerStyle={styles.scroll}
+        contentContainerStyle={[styles.scroll, { paddingBottom: 24 + insets.bottom }]}
         showsVerticalScrollIndicator={false}
         refreshControl={puxar}
       >
@@ -472,9 +484,27 @@ export default function TelaAoVivo() {
             <Text style={[styles.cronStatus, zerado && { color: cores.erroTexto }]}>
               {zerado ? "● Acabou" : rodando ? "● Jogando" : "● Parado"}
             </Text>
+            <Pressable
+              style={styles.cronToggle}
+              hitSlop={10}
+              onPress={() => setControlesAbertos((v) => !v)}
+              accessibilityRole="button"
+              accessibilityLabel={controlesAbertos ? "Ocultar controles do cronômetro" : "Ver controles do cronômetro"}
+            >
+              <Text style={styles.cronToggleTexto}>{controlesAbertos ? "Ocultar" : "Ver"}</Text>
+              <ChevronDown
+                size={16}
+                color={cores.slate400}
+                style={controlesAbertos ? { transform: [{ rotate: "180deg" }] } : undefined}
+              />
+            </Pressable>
             <Text style={[styles.cronTempo, zerado && { color: cores.erroTexto }]}>
               {formatarMMSS(restante)}
             </Text>
+            <Text style={styles.cronInicio}>
+              Iniciou em {formatarHoraCompleta(new Date(estado.rodadaIniciadaEm))}
+            </Text>
+            {controlesAbertos && (
             <View style={styles.cronBotoes}>
               <Pressable style={styles.cronBtn} onPress={() => setConfirmarReset(true)}>
                 <RotateCcw size={14} color={cores.slate200} />
@@ -511,6 +541,7 @@ export default function TelaAoVivo() {
                 <Text style={styles.cronBtnTexto}>+30s</Text>
               </Pressable>
             </View>
+            )}
             {erroAcao && <Text style={styles.cronErro}>{erroAcao}</Text>}
           </View>
         ) : (
@@ -522,6 +553,18 @@ export default function TelaAoVivo() {
             {/* Sem o cartão do cronômetro, o erro de incluir aparece aqui. */}
             {erroAcao && <Text style={styles.cronErro}>{erroAcao}</Text>}
           </View>
+        )}
+
+        {/* Celular do We Racha Cam, acima das abas (desde 2026-12-02). */}
+        {aoVivo.cameraAtiva && (
+          <LinhaLances
+            minutosSemSinal={aoVivo.minutosSemSinalCam ?? null}
+            lances={aoVivo.lancesImportantesHabilitado || !!aoVivo.lancesBloqueadosPeloPlano}
+            bloqueado={!!aoVivo.lancesBloqueadosPeloPlano}
+            desativado={cooldownLance}
+            onMarcar={(categoria) => void handleLance(categoria)}
+            onBloqueado={() => setAvisoPro(true)}
+          />
         )}
 
         <Abas
@@ -537,15 +580,6 @@ export default function TelaAoVivo() {
 
         {abaVisivel === "ARTILHEIROS" ? (
           <View style={{ gap: 8 }}>
-            {aoVivo.cameraAtiva &&
-              (aoVivo.lancesImportantesHabilitado || aoVivo.lancesBloqueadosPeloPlano) && (
-                <LinhaLances
-                  bloqueado={!!aoVivo.lancesBloqueadosPeloPlano}
-                  desativado={cooldownLance}
-                  onMarcar={(categoria) => void handleLance(categoria)}
-                  onBloqueado={() => setAvisoPro(true)}
-                />
-              )}
             <View style={styles.tituloLinha}>
               <View style={{ flexShrink: 1 }}>
                 <Eyebrow>Lista de artilheiros ({ordenados.length})</Eyebrow>
@@ -860,11 +894,16 @@ function ModalEditarCronometro({
 
 const styles = StyleSheet.create({
   scroll: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 24, gap: 16 },
-  cron: { borderRadius: raio.card, borderWidth: 1, padding: 16, alignItems: "center", gap: 8 },
+  cron: { borderRadius: raio.card, borderWidth: 1, padding: 16, paddingTop: 30, alignItems: "center", gap: 8 },
   cronParado: { borderColor: cores.cardBorda, backgroundColor: cores.cardFundo },
   cronRodando: { borderColor: "rgba(16,185,129,0.5)", backgroundColor: "rgba(16,185,129,0.1)" },
   cronZerado: { borderColor: "rgba(239,68,68,0.5)", backgroundColor: cores.erroFundo },
-  cronStatus: { fontSize: 13, fontWeight: "700", color: cores.slate400 },
+  // Status no canto de cima à esquerda e "Ver/Ocultar" à direita (igual ao site no
+  // celular); o tempo fica sozinho no centro.
+  cronStatus: { position: "absolute", top: 12, left: 14, fontSize: 13, fontWeight: "700", color: cores.slate400 },
+  cronToggle: { position: "absolute", top: 10, right: 12, flexDirection: "row", alignItems: "center", gap: 2 },
+  cronToggleTexto: { fontSize: 12, fontWeight: "500", color: cores.slate400 },
+  cronInicio: { fontFamily: fontes.mono, fontSize: 15, color: cores.slate500, fontVariant: ["tabular-nums"] },
   cronTempo: { fontSize: 44, fontWeight: "800", color: cores.branco, fontVariant: ["tabular-nums"] },
   cronBotoes: { flexDirection: "row", alignItems: "center", gap: 12 },
   cronBtn: {

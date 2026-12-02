@@ -191,7 +191,8 @@ function BeneficiosFree({ divulgarCam }: { divulgarCam: boolean }) {
           dentro do próprio <Text> (view inline) pra frase quebrar linha normalmente. */}
       <Text style={[styles.freeTexto, styles.freeRodape]}>
         Com o <Crown size={14} color={cores.orangeClaro} style={styles.freeCoroa} />{" "}
-        <Text style={styles.freePro}>Pro</Text>, cada gol vai pra nuvem pro grupo todo assistir.
+        <Text style={styles.freePro}>Pro</Text>, os replays do We Racha Cam, o app que filma o racha,
+        vão pra nuvem pro grupo todo assistir.
       </Text>
     </View>
   );

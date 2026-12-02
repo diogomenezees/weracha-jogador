@@ -7,8 +7,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { buscarDadosDoGrupo } from "@/api/grupos";
 import { buscarFeedResenha } from "@/api/resenha";
 import { mensagemDoErro } from "@/mensagens-erro";
-import { bannerDoFeedDepoisDe } from "@/contrato/bannersDoFeed";
-import { BannerDoFeed, useCampanhasNoAr } from "@/resenha/BannerDoFeed";
+import { BannerDoFeed, bannerDaLista, useCampanhasNoAr } from "@/resenha/BannerDoFeed";
 import { BlocoCard } from "@/resenha/BlocoCard";
 import { AjudaExpiracao } from "@/resenha/AjudaExpiracao";
 import { ALTURA_RODAPE_SEM_GRUPO, EstadoVazio, RodapeComBotao } from "@/ui/SemGrupo";
@@ -414,7 +413,7 @@ export default function ResenhaDoGrupo() {
           )
         }
         renderItem={({ item, index }) => {
-          const banner = bannerDoFeedDepoisDe(index, blocos.length, !feed.temMais, campanhas.length);
+          const banner = bannerDaLista(index, blocos.length, !feed.temMais, campanhas);
           return (
             <View style={styles.item}>
               <BlocoCard

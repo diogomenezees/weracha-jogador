@@ -164,6 +164,12 @@ export function formatarHora(data: Date): string {
   return `${hora}:${min}`;
 }
 
+// "20:31:07": hora com segundos (espelha formatarHoraCompleta do site).
+export function formatarHoraCompleta(data: Date): string {
+  const seg = String(data.getSeconds()).padStart(2, "0");
+  return `${formatarHora(data)}:${seg}`;
+}
+
 export function formatarContagemRegressiva(dataPartida: Date, agora: Date = new Date()): string {
   const diffMs = dataPartida.getTime() - agora.getTime();
   if (diffMs <= 0) return "É agora!";

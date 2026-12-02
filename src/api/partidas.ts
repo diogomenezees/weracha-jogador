@@ -5,6 +5,7 @@ import type {
   EstadoAoVivo,
   EstadoAoVivoCompleto,
   GolComVideos,
+  ModoResultado,
   ModoSorteio,
   PreAlocacaoPartida,
   ResultadoSalvo,
@@ -114,12 +115,13 @@ export async function buscarResultadoAtivo(
 
 // POST /api/v1/partidas/{partidaId}/resultado — roda o balanceamento no
 // servidor e salva como ativo. Única porta pra gerar sorteio. 422 se uma
-// fixação excede a capacidade do time.
+// fixação excede a capacidade do time. "SEM_TIMES" (site desde 2026-12-01) não
+// sorteia: salva um resultado sem times, já confirmado.
 export async function gerarSorteio(
   chamarApi: ChamarApi,
   partidaId: string,
   jogadoresPorTime: number,
-  modoSorteio: ModoSorteio
+  modoSorteio: ModoResultado
 ): Promise<ResultadoSalvo> {
   const { resultado } = await chamarApi<{ ok: true; resultado: ResultadoSalvo }>(
     `/api/v1/partidas/${partidaId}/resultado`,

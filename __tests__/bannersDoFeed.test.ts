@@ -1,8 +1,8 @@
 import { bannerDoFeedDepoisDe, type BannerDoFeed } from "../src/contrato/bannersDoFeed";
 
 // Mesma regra do site (weracha-site/lib/bannersDoFeed.ts): um banner a cada 3
-// vídeos; ciclo Instagram, todas as campanhas no ar, Instagram de novo. Nos
-// espaços nossos, o 2º de cada 3 é o aviso de expiração.
+// vídeos; o 2º de cada 3 espaços é o aviso de expiração e os outros percorrem
+// as campanhas no ar na ordem do /admin/campanhas (sem campanha, Instagram fixo).
 
 // Banners de uma lista de `total` vídeos, com a posição (1-based) do vídeo
 // que vem antes.
@@ -34,12 +34,12 @@ describe("bannerDoFeedDepoisDe", () => {
     expect(banners(6, false).map(([p]) => p)).toEqual([3]);
   });
 
-  it("lista curta e completa mostra o banner no fim, sempre do Instagram", () => {
+  it("lista curta e completa mostra o banner no fim: a 1ª campanha, ou o Instagram sem campanha", () => {
     expect(banners(1, true)).toEqual([[1, ig(0)]]);
-    expect(banners(2, true, 3)).toEqual([[2, ig(0)]]);
+    expect(banners(2, true, 3)).toEqual([[2, camp(0)]]);
   });
 
-  it("sem campanha, todos são nossos: Instagram com as mensagens em sequência e o aviso", () => {
+  it("sem campanha: Instagram com as mensagens em sequência e o aviso", () => {
     expect(banners(21, true).map(([, b]) => b)).toEqual([
       ig(0),
       aviso,
@@ -51,31 +51,35 @@ describe("bannerDoFeedDepoisDe", () => {
     ]);
   });
 
-  it("sem o aviso (aba Favoritos), todos os nossos são do Instagram", () => {
+  it("sem o aviso (aba Favoritos), só Instagram", () => {
     expect(banners(12, true, 0, false).map(([, b]) => b)).toEqual([ig(0), ig(1), ig(2), ig(0)]);
   });
 
-  it("com campanhas, Instagram e depois todas elas antes de voltar pro Instagram", () => {
+  it("com campanhas, percorre todas na ordem, começando pela 1ª, e o aviso no meio", () => {
     expect(banners(27, true, 3).map(([, b]) => b)).toEqual([
-      ig(0),
       camp(0),
+      aviso,
       camp(1),
       camp(2),
       aviso,
       camp(0),
       camp(1),
+      aviso,
       camp(2),
-      ig(1),
     ]);
   });
 
-  it("com uma campanha só, alterna Instagram e ela", () => {
-    expect(banners(15, true, 1).map(([, b]) => b)).toEqual([
-      ig(0),
+  it("com campanhas e sem o aviso, só elas em ordem", () => {
+    expect(banners(15, true, 2, false).map(([, b]) => b)).toEqual([
       camp(0),
-      aviso,
+      camp(1),
       camp(0),
-      ig(1),
+      camp(1),
+      camp(0),
     ]);
+  });
+
+  it("com uma campanha só, ela em todos os espaços fora o aviso", () => {
+    expect(banners(15, true, 1).map(([, b]) => b)).toEqual([camp(0), aviso, camp(0), camp(0), aviso]);
   });
 });

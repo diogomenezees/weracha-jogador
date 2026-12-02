@@ -32,7 +32,7 @@ export const PLANO_FREE: Plano = {
     { texto: "Enquetes pra combinar horário, local e o que a galera precisar" },
     { texto: "Performance de cada jogador" },
     {
-      texto: "Replays gravados pelo We Racha Cam, um app à parte num celular no tripé",
+      texto: "Replays gravados pelo We Racha Cam, um app à parte num celular no tripé (1 celular por partida)",
       Icone: Smartphone,
       cam: true,
     },
@@ -52,6 +52,8 @@ export const PLANO_PRO: Plano = {
     { texto: "Todo mundo do grupo assiste o replay de cada gol no app" },
     { texto: "Comente os gols do racha com a galera" },
     { texto: "Baixe os seus gols e compartilhe onde quiser" },
+    { texto: "Até 3 celulares gravando a mesma partida, de ângulos diferentes" },
+    { texto: "Replays sem a faixa de propaganda do plano Free" },
     { texto: "Grave também lances e faltas na tela ao vivo" },
     { texto: "Os replays ficam disponíveis por 4 meses" },
     { texto: "Favorite seus gols com ❤ e eles ficam salvos por mais tempo" },
@@ -62,7 +64,7 @@ export const PLANO_PRO: Plano = {
 // lojas): a gravação sai do Free e vai pro Pro "Em breve", logo depois de "Tudo do
 // Free" e em destaque (desde 2026-11-30), pra quem lê ver que vem um app de câmera
 // junto, o que justifica o preço. Igual a planosConforme do site.
-const RECURSO_GRAVA_NO_CELULAR = "Replays gravados pelo We Racha Cam, um app à parte num celular no tripé";
+const RECURSO_GRAVA_NO_CELULAR = "Replays gravados pelo We Racha Cam, um app à parte num celular no tripé (1 celular por partida)";
 
 const RECURSO_CAM_NO_PRO: RecursoPlano = {
   texto: "We Racha Cam: um app à parte que grava os gols do racha num celular no tripé",

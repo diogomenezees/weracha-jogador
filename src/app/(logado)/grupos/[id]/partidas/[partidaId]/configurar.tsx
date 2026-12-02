@@ -21,6 +21,7 @@ import { ModalCartao, ModalConfirmar } from "@/grupo/modais";
 import { ModalPerfil } from "@/jogadores/modais";
 import { TelaCarregando, TelaErro } from "@/painel/ui";
 import {
+  Abas,
   AvisoPartida,
   Cabecalho,
   CardJogadorPartida,
@@ -40,11 +41,13 @@ import {
   Clock,
   Palette,
   Plus,
+  Radio,
   Settings,
   Shield,
   Shuffle,
   Star,
   Swords,
+  TriangleAlert,
   Wallet,
 } from "@/ui/Icone";
 import { cores, raio } from "@/tema";
@@ -58,6 +61,7 @@ import type {
   PartidaResumo,
   TipoPagamento,
 } from "@/contrato/tipos";
+import { MODO_SEM_TIMES } from "@/contrato/tipos";
 
 type Ordenacao = "NOME" | "CHEGADA" | "MENSALISTA" | "SCORE";
 
@@ -105,6 +109,8 @@ export default function TelaConfigurar() {
   const [presentes, setPresentes] = useState<Presente[]>([]);
   const [jogadoresPorTime, setJogadoresPorTime] = useState(5);
   const [modo, setModo] = useState<ModoSorteio>("SCORE");
+  // Aba "Sem times" (desde 2026-12-01): não sorteia, vai direto pro Ao vivo.
+  const [semTimes, setSemTimes] = useState(false);
   const [duracaoRodadaMin, setDuracaoRodadaMin] = useState(0);
   const [golsParaEncerrar, setGolsParaEncerrar] = useState(0);
   const [coresPaleta, setCoresPaleta] = useState<CorGrupo[]>([]);
@@ -184,7 +190,15 @@ export default function TelaConfigurar() {
       router.replace(`/grupos/${id}/partidas/${partidaId}/resultado`);
       return;
     }
-    setPresentes(montarPresentes(await buscarApoioDaPartida(chamarApi, partidaId)));
+    // Check-ins e a paleta de cores (que já salva na hora ao adicionar/remover, então
+    // não tem edição em andamento pra perder). Sem as cores aqui, cor cadastrada pelo
+    // site com a tela aberta só aparecia saindo e entrando de novo.
+    const [apoio, paleta] = await Promise.all([
+      buscarApoioDaPartida(chamarApi, partidaId),
+      buscarCoresDoGrupo(chamarApi, id),
+    ]);
+    setPresentes(montarPresentes(apoio));
+    setCoresPaleta(paleta);
   });
 
   const total = presentes.length;
@@ -241,6 +255,18 @@ export default function TelaConfigurar() {
     setConfirmarInicio(false);
     setErroSorteio(null);
     setGerando(true);
+    if (semTimes) {
+      try {
+        // Sem fixações nem jogadores por time pra salvar: só o resultado sem
+        // times (já confirmado), e a tela vai direto pro Ao vivo.
+        await gerarSorteio(chamarApi, partidaId, jogadoresPorTime, MODO_SEM_TIMES);
+        router.replace(`/grupos/${id}/partidas/${partidaId}/ao-vivo`);
+      } catch (e) {
+        setErroSorteio(mensagemDoErro(e));
+        setGerando(false);
+      }
+      return;
+    }
     try {
       await Promise.all([
         salvarConfiguracao(chamarApi, partidaId, {
@@ -321,7 +347,7 @@ export default function TelaConfigurar() {
   if (gerando) {
     return (
       <TelaPartida voltar="Check-in">
-        <TelaCarregando mensagem="Calculando os times..." />
+        <TelaCarregando mensagem={semTimes ? "Abrindo o Ao vivo..." : "Calculando os times..."} />
       </TelaPartida>
     );
   }
@@ -340,16 +366,35 @@ export default function TelaConfigurar() {
           descricao={p.descricao}
           pro={estadoPro}
         />
-        <SegOrdenacao
+        {/* Abas "Sortear times" | "Jogo livre" (SEM_TIMES no código) (desde 2026-12-01), igual ao site. */}
+        <Abas
           opcoes={[
-            { chave: "SCORE", rotulo: "Score", Icone: Star },
-            { chave: "POSICAO", rotulo: "Posição", Icone: Shield },
-            { chave: "SORTE", rotulo: "Sorte", Icone: Shuffle },
+            { chave: "SORTEAR", rotulo: "Sortear times" },
+            { chave: "SEM_TIMES", rotulo: "Jogo livre" },
           ]}
-          valor={modo}
-          onChange={setModo}
-          expandir
+          valor={semTimes ? "SEM_TIMES" : "SORTEAR"}
+          onChange={(v) => setSemTimes(v === "SEM_TIMES")}
         />
+
+        {semTimes ? (
+          <Text style={styles.semTimesTexto}>
+            Ninguém é dividido em times. Vai direto pro Ao vivo e cada gol fica com quem marcou.
+          </Text>
+        ) : (
+        <>
+        <View style={styles.modoSorteio}>
+          <Eyebrow>Sortear por</Eyebrow>
+          <SegOrdenacao
+            opcoes={[
+              { chave: "SCORE", rotulo: "Score", Icone: Star },
+              { chave: "POSICAO", rotulo: "Posição", Icone: Shield },
+              { chave: "SORTE", rotulo: "Sorte", Icone: Shuffle },
+            ]}
+            valor={modo}
+            onChange={setModo}
+            expandir
+          />
+        </View>
 
         <View style={styles.bloco}>
           <View style={styles.blocoLinha}>
@@ -402,6 +447,8 @@ export default function TelaConfigurar() {
             Um time tem mais jogadores fixados do que cabe. Ajuste antes de sortear.
           </Text>
         )}
+        </>
+        )}
 
         <View style={styles.tituloLinha}>
           <View style={styles.tituloTexto}>
@@ -436,22 +483,26 @@ export default function TelaConfigurar() {
           </View>
         </View>
 
-        {modo === "POSICAO" && !bloqueado && (goleiros < timesPossiveis || comPosicao < total) && (
+        {!semTimes && modo === "POSICAO" && !bloqueado && (goleiros < timesPossiveis || comPosicao < total) && (
           <View style={styles.avisoPos}>
-            {goleiros < timesPossiveis && (
-              <Text style={styles.avisoPosTexto}>
-                {goleiros === 0
-                  ? "Nenhum goleiro entre os presentes."
-                  : `Só ${goleiros} goleiro${goleiros > 1 ? "s" : ""} pra ${timesPossiveis} times.`}{" "}
-                Os times sem goleiro se viram na quadra.
-              </Text>
-            )}
-            {comPosicao < total && (
-              <Text style={styles.avisoPosTexto}>
-                {total - comPosicao} de {total} jogadores sem posição. Entram completando os times,
-                equilibrados pelo score.
-              </Text>
-            )}
+            {/* Ícone à esquerda e texto alinhado à esquerda ao lado, igual ao site. */}
+            <TriangleAlert size={22} color={cores.ambar} />
+            <View style={styles.avisoPosTextos}>
+              {goleiros < timesPossiveis && (
+                <Text style={styles.avisoPosTexto}>
+                  {goleiros === 0
+                    ? "Nenhum goleiro presente."
+                    : `Só ${goleiros} goleiro${goleiros > 1 ? "s" : ""} pra ${timesPossiveis} times.`}
+                </Text>
+              )}
+              {comPosicao < total && (
+                <Text style={styles.avisoPosTexto}>
+                  {comPosicao === 0
+                    ? "Ninguém tem posição cadastrada. O sorteio vai só pelo score."
+                    : `${total - comPosicao} sem posição: completam os times pelo score.`}
+                </Text>
+              )}
+            </View>
           </View>
         )}
 
@@ -470,6 +521,7 @@ export default function TelaConfigurar() {
                 mostrarScore={verScore}
                 onAbrirPerfil={() => setPerfilId(jogador.id)}
                 direita={
+                  semTimes ? undefined : (
                   <Pressable
                     style={styles.fixChip}
                     disabled={bloqueado}
@@ -479,6 +531,7 @@ export default function TelaConfigurar() {
                       {fix === undefined ? "Livre ▾" : `Time ${fix + 1} ▾`}
                     </Text>
                   </Pressable>
+                  )
                 }
               />
             );
@@ -490,8 +543,8 @@ export default function TelaConfigurar() {
         erro={erroSorteio}
         primario={
           <BotaoPrimario
-            titulo="Iniciar separação"
-            desativado={bloqueado || capacidadeExcedida}
+            titulo={semTimes ? "Começar" : "Iniciar separação"}
+            desativado={semTimes ? total < 2 : bloqueado || capacidadeExcedida}
             onPress={() => setConfirmarInicio(true)}
           />
         }
@@ -569,18 +622,24 @@ export default function TelaConfigurar() {
 
       <ModalConfirmar
         aberto={confirmarInicio}
-        Icone={Swords}
-        eyebrow="Sem volta"
+        Icone={semTimes ? Radio : Swords}
+        eyebrow={semTimes ? "Jogo livre" : "Sem volta"}
         titulo={
-          modo === "POSICAO"
-            ? "Separar os times por posição?"
-            : modo === "SORTE"
-              ? "Separar os times na sorte?"
-              : "Separar os times por score?"
+          semTimes
+            ? "Começar o jogo livre?"
+            : modo === "POSICAO"
+              ? "Separar os times por posição?"
+              : modo === "SORTE"
+                ? "Separar os times na sorte?"
+                : "Separar os times por score?"
         }
-        descricao="Depois de iniciada, não dá pra voltar e mexer no check-in ou nos jogadores por time."
+        descricao={
+          semTimes
+            ? "A partida vai direto pro Ao vivo. Quem chegar depois entra pelo \"Adicionar jogador\" do Ao vivo."
+            : "Depois de iniciada, não dá pra voltar e mexer no check-in ou nos jogadores por time."
+        }
         cancelarLabel="Ainda não"
-        confirmarLabel="Sim, iniciar"
+        confirmarLabel={semTimes ? "Sim, começar" : "Sim, iniciar"}
         onConfirmar={() => void handleIniciar()}
         onFechar={() => setConfirmarInicio(false)}
       />
@@ -650,6 +709,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   coresNota: { fontSize: 12, color: cores.slate400 },
+  semTimesTexto: { fontSize: 14, lineHeight: 20, color: cores.slate400 },
+  // Título "Sortear por" + os botões Score/Posição/Sorte (mesmo Eyebrow de "Cores dos coletes").
+  // marginTop negativo cola nas abas de cima (o gap 16 do scroll deixava um buraco).
+  modoSorteio: { gap: 8, marginTop: -8 },
   paletaEyebrowLinha: { flexDirection: "row", alignItems: "center", gap: 6 },
   paletaTitulo: { fontSize: 18, fontWeight: "700", color: cores.branco },
   paletaGrade: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 4 },
@@ -674,8 +737,11 @@ const styles = StyleSheet.create({
     borderColor: cores.ambarBorda,
     backgroundColor: cores.ambarFundo,
     padding: 10,
-    gap: 4,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
   },
+  avisoPosTextos: { flex: 1, gap: 4 },
   avisoPosTexto: { fontSize: 12, lineHeight: 17, color: cores.ambar },
   fixChip: {
     borderRadius: 8,
